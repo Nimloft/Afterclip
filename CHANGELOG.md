@@ -8,12 +8,15 @@ update itself. Each version starts with `## ` and its number. Lines that start w
 - Different versions of the same game now share a folder and a library group. In View all, select a game or device and choose Rename this group to change its library name and the folder used for future saves.
 - Group clips by, in Settings > Clips and sharing, groups the library and game folders by Program or Window title. Program is the default: everything from one game goes together, even when its window title changes. Afterclip learns each title a game shows while it runs, so older clips join their program's group once that title has been seen again.
 - A frame rate shown in a game's window title, such as 58 fps, [58 FPS], 58fps or FPS: 58, is no longer copied into folder and file names, including when the title has no version number. Reorganize existing files in Tools moves files from such folders into the game's folder.
-- A window pinned in Settings > Video as the PC capture target is still found after its title changes, such as a game that shows its frame rate in the title.
+- A window pinned in Settings > Video as the PC capture target is still found after its title changes, such as a game that shows its frame rate in the title. Games whose window type is shared by many programs, such as SDL or Chromium-based games, are matched by their program instead of their exact title.
 - With game folders on, capture-card clips and recordings go in a folder named after the card, such as Elgato 4K X.
 - Reorganize existing files in Tools previews moves for clips, recordings and screenshots. Applying the moves updates drafts, bookmarks and queued exports. Name conflicts and interrupted recordings are listed for review.
 - Turn on Keep replay when switching sources in Settings > Video to keep up to 30 seconds from the previous source for five minutes. Choose Save previous source replay on the home panel to save it as a clip.
 - Batch export keeps its queue and pause settings across restarts. Waiting jobs can resume, and interrupted jobs are flagged for review before retrying.
 - Storage cleanup preview in Tools shows the free space on your capture drive, which files your chosen limits would move to the Recycle Bin, and which files are protected.
+- Session history in View all names each session after its game's library group, so a game whose window title changed shows under one name.
+- Restoring a library backup keeps the program groups Afterclip has learned.
+- Automatic updates wait until an export or file transfer finishes, and Install now asks you to wait for it instead of interrupting it.
 
 ## 1.9.2
 
