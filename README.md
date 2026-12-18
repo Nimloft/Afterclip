@@ -138,6 +138,10 @@ The library groups media by game or capture-device name. **Group clips by**, in 
 
 Give any game its own quality, frame rate, buffer length and game audio setting, used while it runs. **Auto-record** starts a full recording when a game opens and stops it when it closes.
 
+**Capture method** chooses how a game's picture is captured. **Automatic** hooks the game and records its monitor until the hook lands. **Window capture** records just the game's window through Windows, with no game hook, which suits engine editors and games that keep dropping the hook. **Monitor capture** records the game's whole monitor. A game with **Capture privacy** on always uses the hook.
+
+If a game keeps switching from game capture to monitor capture, three times in 20 minutes, Afterclip offers to capture it by window instead, once per game each time it runs. Choose **Use window capture**, **Not now**, or **Don't ask for this game**.
+
 <p align="center">
   <img src="docs/screenshots/games.png" width="32%" alt="Per-game settings, with auto-record">
 </p>
@@ -232,7 +236,7 @@ You can change these and add more clip lengths in Settings.
 ### Good to know
 
 - **Run as administrator:** some games, such as Call of Duty, need this for game capture. Turn it on in General. Windows asks once, then Afterclip starts without a prompt through a scheduled task. Turning it off removes the task the next time Afterclip runs elevated, and uninstalling always does.
-- **A game that refuses capture:** some anti-cheat blocks game capture every time, even as administrator. After a minute without it, Afterclip stops trying and records the game's monitor instead, because each try reaches into the game and can make it stutter. It tries again the next time the game opens.
+- **A game that refuses capture:** some anti-cheat blocks game capture every time, even as administrator. After a minute without it, Afterclip stops trying and records the game's monitor instead, because each try reaches into the game and can make it stutter. It tries again the next time the game opens. To skip the hook for a game altogether, set its **Capture method** to **Window capture** or **Monitor capture** in **Settings > Games**.
 - **Buffer size:** the buffer lives in RAM, so a longer one or a higher bitrate uses more memory. Settings shows an estimate, and warns when it's over a quarter of your PC's memory. With **Keep the buffer on disk**, it shows the disk space instead, which is the buffer plus a minute. That writes all the time, at your bitrate, so use an SSD.
 - **Buffer moved to disk:** this happens when free memory drops below 2.5 GB, or 12% of your RAM if that's more, during a game, and only for a buffer over 500 MB. Where the memory part meets the disk part, up to a second can repeat.
 - **Changing settings:** buffer, audio and video changes restart capture, which clears the buffer. Volume changes don't.

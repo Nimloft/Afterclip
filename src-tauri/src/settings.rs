@@ -83,6 +83,11 @@ impl AudioSource {
     }
 }
 
+/// A game profile's capture method: the game's window through Windows, with no game hook.
+pub const CAPTURE_WINDOW: &str = "window";
+/// A game profile's capture method: the game's whole monitor, with no game hook.
+pub const CAPTURE_MONITOR: &str = "monitor";
+
 /// Settings for one game, applied while it's being captured. Anything left out uses the normal setting.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -109,6 +114,10 @@ pub struct GameProfile {
     /// The audio preset, by name, this game switches to while it's running.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub audio_preset: Option<String>,
+    /// How the game's picture is captured: window, through Windows with no game hook, or monitor, its whole monitor
+    /// with no game hook. Left out, a game hook is tried with its monitor recorded underneath.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capture_method: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -241,6 +250,8 @@ pub struct Settings {
     /// The version whose offer to move files into their current group folders was answered, so it shows once
     /// after an update at most.
     pub tidy_offer_seen: String,
+    /// Games, by lower-case program name, not to suggest window capture for when they keep falling back.
+    pub quiet_capture_advice: Vec<String>,
     /// Lets a controller run the actions below, each with View, Create or Minus held.
     pub controller_enabled: bool,
     /// The second button for each action, by position, as controller::button reads it. Empty is off.
@@ -427,6 +438,7 @@ impl Settings {
             seen_version: String::new(),
             stream_deck_offer_seen: String::new(),
             tidy_offer_seen: String::new(),
+            quiet_capture_advice: Vec::new(),
             controller_enabled: false,
             controller_clip: "r3".into(),
             controller_record: String::new(),
@@ -690,6 +702,11 @@ impl Settings {
         if self.group_by != "title" {
             self.group_by = "program".into();
         }
+        for profile in &mut self.game_profiles {
+            if !matches!(profile.capture_method.as_deref(), Some(CAPTURE_WINDOW | CAPTURE_MONITOR)) {
+                profile.capture_method = None;
+            }
+        }
         self.source_names.retain(|key, name| !key.is_empty() && crate::library::clean_file_stem(name).as_ref() == Ok(name));
         for device in std::iter::once(self.capture_card_device.as_str())
             .chain(self.capture_presets.iter().map(|preset| preset.capture_card_device.as_str()))
@@ -879,6 +896,7 @@ impl Settings {
         settings.seen_version = self.seen_version.clone();
         settings.stream_deck_offer_seen = self.stream_deck_offer_seen.clone();
         settings.tidy_offer_seen = self.tidy_offer_seen.clone();
+        settings.quiet_capture_advice = self.quiet_capture_advice.clone();
         settings.test_pattern = self.test_pattern;
         // Counting this PC is its own choice, never something a file from another PC decides.
         settings.usage_ping = self.usage_ping;
@@ -996,6 +1014,19 @@ mod tests {
     }
 
     #[test]
+    fn a_game_profiles_capture_method_is_window_monitor_or_automatic() {
+        let mut s = sample();
+        let profile = |method: Option<&str>| GameProfile { exe: "game.exe".into(), name: "Game".into(), quality: None, frame_rate: None,
+            buffer_seconds: None, game_audio: None, vertical: None, auto_record: false, capture_privacy: false, audio_preset: None,
+            capture_method: method.map(str::to_string) };
+        s.game_profiles = vec![profile(Some("window")), profile(Some("monitor")), profile(Some("hook")), profile(None)];
+        let methods: Vec<_> = s.sanitized().game_profiles.into_iter().map(|p| p.capture_method).collect();
+        assert_eq!(methods, [Some("window".to_string()), Some("monitor".to_string()), None, None]);
+        let saved: GameProfile = serde_json::from_str(r#"{"exe":"old.exe","name":"Old"}"#).unwrap();
+        assert_eq!(saved.capture_method, None, "profiles saved by 1.9.3 load as automatic");
+    }
+
+    #[test]
     fn vertical_mode_narrows_the_picture_and_keeps_the_resolution() {
         let mut s = sample();
         s.vertical_mode = true;
@@ -1004,7 +1035,7 @@ mod tests {
         s.camera_device = "cam".into();
         assert_eq!(s.camera_box(), Some((0, 0, 606, 340)), "the webcam goes across the top");
         assert!(sample().needs_engine_restart(&s));
-        let profile = GameProfile { exe: "game.exe".into(), name: "Game".into(), quality: None, frame_rate: None, buffer_seconds: None, game_audio: None, vertical: Some(true), auto_record: false, capture_privacy: false, audio_preset: None };
+        let profile = GameProfile { exe: "game.exe".into(), name: "Game".into(), quality: None, frame_rate: None, buffer_seconds: None, game_audio: None, vertical: Some(true), auto_record: false, capture_privacy: false, audio_preset: None, capture_method: None };
         assert_eq!(sample().with_profile(&profile, (1920, 1080, 60)).canvas(), (606, 1080));
     }
 
@@ -1020,7 +1051,7 @@ mod tests {
         base.push_to_talk = false;
         assert_eq!(base.current_audio_preset(), Some(1), "the settings match Solo");
         let profile = GameProfile { exe: "game.exe".into(), name: "Game".into(), quality: None, frame_rate: None, buffer_seconds: None,
-            game_audio: None, vertical: None, auto_record: false, capture_privacy: false, audio_preset: Some("Party".into()) };
+            game_audio: None, vertical: None, auto_record: false, capture_privacy: false, audio_preset: Some("Party".into()), capture_method: None };
         let playing = base.with_profile(&profile, (1920, 1080, 60));
         assert!(playing.audio_sources.is_empty() && playing.push_to_talk && !playing.game_audio, "the game uses Party");
         assert_eq!(playing.current_audio_preset(), Some(0));

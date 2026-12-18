@@ -552,7 +552,8 @@ test.describe('Games', () => {
     await expect(profile.locator('.auto-record')).toBeChecked();
     await profile.locator('.auto-record').click();
     expect((await nextSave(page)).gameProfiles[0].autoRecord).toBe(false);
-    for (const [label, value, key, expected] of [['Capture privacy', 'on', 'capturePrivacy', true], ['Quality', 'high', 'quality', 'high'],
+    for (const [label, value, key, expected] of [['Capture method', 'window', 'captureMethod', 'window'], ['Capture method', 'monitor', 'captureMethod', 'monitor'],
+      ['Capture privacy', 'on', 'capturePrivacy', true], ['Quality', 'high', 'quality', 'high'],
       ['Frame rate', '120', 'frameRate', '120'], ['Buffer', '300', 'bufferSeconds', 300], ['Game audio', 'false', 'gameAudio', false],
       ['Vertical mode', 'true', 'vertical', true], ['Audio preset', 'Console', 'audioPreset', 'Console']]) {
       await resetCalls(page);

@@ -33,7 +33,7 @@ const AUDIO_CHECK_EVERY: u32 = 3;
 #[serde(rename_all = "camelCase")]
 pub struct CaptureState {
     /// desktop: primary monitor. detecting: game found, hooking. game: hooked. fallback: hook failed, recording its monitor.
-    /// card: a capture card, so this PC's games aren't looked for.
+    /// monitor: its game profile records its monitor, with no hook. card: a capture card, so this PC's games aren't looked for.
     pub mode: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub app: Option<String>,
@@ -90,7 +90,7 @@ impl CaptureManager {
         let me = Arc::clone(&manager);
         thread::spawn(move || {
             init_com_for_thread();
-            let mut watcher = Watcher { game_mix: None, audio_routes: None, audio_check_in: 0, current: None, candidate: None, deadline: Instant::now(), display_hidden: false, generation: 0, privacy: None, hooked_once: false, gave_up: false, card_since: None, card_reopened: None, blank_since: None, picture_polls: 0 };
+            let mut watcher = Watcher { game_mix: None, audio_routes: None, audio_check_in: 0, current: None, candidate: None, deadline: Instant::now(), display_hidden: false, generation: 0, privacy: None, hooked_once: false, gave_up: false, method: None, card_since: None, card_reopened: None, blank_since: None, picture_polls: 0 };
             loop {
                 thread::sleep(POLL);
                 let status = engine.status();
@@ -216,10 +216,15 @@ impl CaptureManager {
         let stable = found.as_ref().filter(|f| Some(f.hwnd) == w.candidate);
         w.candidate = found.as_ref().map(|f| f.hwnd);
 
+        // A capture method changed in the game's profile is used straight away, by aiming at the game again.
+        if w.current.as_ref().is_some_and(|current| engine.capture_method_for(&current.exe) != w.method) {
+            w.current = None;
+        }
         if let Some(app) = stable.filter(|f| Some(f.hwnd) != w.current.as_ref().map(|c| c.hwnd)) {
             if engine.capture_app(app).is_err() {
                 return;
             }
+            w.method = engine.capture_method_for(&app.exe);
             w.current = Some(app.clone());
             w.privacy = None;
             w.display_hidden = false;
@@ -287,6 +292,15 @@ impl CaptureManager {
                 w.audio_routes = None;
                 w.audio_check_in = 0;
             }
+            if w.method == Some(crate::settings::CAPTURE_MONITOR) {
+                // Nothing to hook: its monitor is the picture, so it's never hidden and never a fallback.
+                self.publish(on_change, |s| {
+                    s.mode = "monitor";
+                    s.needs_admin = false;
+                    s.suggest_admin = false;
+                });
+                return;
+            }
             let Ok(hooked) = engine.is_app_hooked() else { return };
             let late = Instant::now() > w.deadline;
             w.hooked_once |= hooked;
@@ -329,6 +343,8 @@ struct Watcher {
     hooked_once: bool,
     /// The current game kept refusing the hook, so it's no longer tried until it's opened again.
     gave_up: bool,
+    /// The capture method the current game was aimed with, from its game profile.
+    method: Option<&'static str>,
     /// When the capture card was opened, to give it time to send its first picture.
     card_since: Option<Instant>,
     /// When the card, having sent no picture, was last opened again.

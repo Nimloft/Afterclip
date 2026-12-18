@@ -5,6 +5,7 @@ mod activity;
 mod advanced;
 mod audio_check;
 mod capture;
+mod capture_advice;
 mod controller;
 mod data_move;
 mod deck;
@@ -149,6 +150,8 @@ struct Core {
     test_free_bytes: Mutex<Option<u64>>,
     /// The Stream Deck's Hold to Talk key is down.
     deck_talking: AtomicBool,
+    /// Notices a game that keeps falling back to monitor capture, and the suggestion shown for it.
+    capture_advice: capture_advice::Advice,
     /// Files lately moved to the Recycle Bin, with what the library knew about them, so Undo can put both back.
     deleted: Mutex<Vec<DeletedMedia>>,
     /// The last game session that saved clips, until it's dismissed.
@@ -1102,6 +1105,7 @@ fn state(core: tauri::State<Shared>) -> Value {
         "remote": remote_json(&core),
         "lastSession": session_info,
         "previousSwitchReplay": switch_replay::available(&core),
+        "captureAdvice": core.capture_advice.current(),
     })
 }
 
@@ -1848,6 +1852,7 @@ fn apply_settings(core: &Shared, change: impl FnOnce(&Settings) -> Result<Settin
     clean.seen_version = current.seen_version.clone();
     clean.stream_deck_offer_seen = current.stream_deck_offer_seen.clone();
     clean.tidy_offer_seen = current.tidy_offer_seen.clone();
+    clean.quiet_capture_advice = current.quiet_capture_advice.clone();
     let effective = core.effective(&clean);
     let restart = core.engine.current_settings().needs_engine_restart(&effective);
     if restart && core.engine.status().privacy_paused {
@@ -2380,7 +2385,7 @@ fn main() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
-            state, estimate, installed_memory_mb, clip, share_clip, toggle_record, toggle_privacy, toggle_mic, toggle_clean_mic, add_marker, screenshot, set_volume, set_meters, levels, loud_level, stats, close_panel, open, reveal, start_drag, trash, restore, dismiss_session, set_favourite, set_tags, rename_clip, clip_tracks, check_update, install_update, skip_update, dismiss_patch_notes, install_stream_deck_plugin, dismiss_stream_deck_plugin, media::thumbnail, media::preview_strip, media::find_overlaps, media_organize::folder_tidy_offer, media_organize::dismiss_folder_tidy, media::keep_overlap, media::clip_loudness, pick_folder, save_diagnostics, new_api_key, export_settings,
+            state, estimate, installed_memory_mb, clip, share_clip, toggle_record, toggle_privacy, toggle_mic, toggle_clean_mic, add_marker, screenshot, set_volume, set_meters, levels, loud_level, stats, close_panel, open, reveal, start_drag, trash, restore, dismiss_session, set_favourite, set_tags, rename_clip, clip_tracks, check_update, install_update, skip_update, dismiss_patch_notes, install_stream_deck_plugin, dismiss_stream_deck_plugin, media::thumbnail, media::preview_strip, media::find_overlaps, media_organize::folder_tidy_offer, media_organize::dismiss_folder_tidy, capture_advice::dismiss_capture_advice, media::keep_overlap, media::clip_loudness, pick_folder, save_diagnostics, new_api_key, export_settings,
             activity::capture_incidents, activity::session_history,
             recording_recovery::interrupted_recordings, recording_recovery::recover_recording, recording_recovery::dismiss_interrupted_recording,
  import_settings, running_apps, pick_game, audio_choices, camera_choices, card_choices, card_preview, card_modes, display_info,
@@ -2544,6 +2549,7 @@ fn main() {
                 test_talk: Mutex::new(None),
                 test_free_bytes: Mutex::new(None),
                 deck_talking: AtomicBool::new(false),
+                capture_advice: Default::default(),
 
             });
             core.engine.set_program_names(core.library.lock().unwrap().program_names());
@@ -2587,6 +2593,11 @@ fn main() {
                             let message = if condition.is_empty() { format!("Capture recovered after {}", *previous) }
                                 else { condition.to_string() };
                             core.activity.incident(message);
+                            if state.mode == "fallback" {
+                                if let (Some(exe), Some(title)) = (&state.exe, &state.app) {
+                                    capture_advice::fell_back(&core, exe, title);
+                                }
+                            }
                         }
                         *previous = condition;
                     }

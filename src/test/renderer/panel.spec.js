@@ -259,6 +259,35 @@ test.describe('offers above the capture card', () => {
     await expect(page.locator('#deck-offer')).toBeHidden();
   });
 
+  test('#advice-window, #advice-dismiss and #advice-quiet answer the window capture suggestion', async ({ open }) => {
+    const advice = { exe: 'house.exe', name: 'House' };
+    let page = await open('panel', { captureAdvice: advice });
+    await expect(page.locator('#capture-advice-title')).toHaveText('House keeps switching to monitor capture');
+    await page.click('#advice-window');
+    const saved = await waitForCall(page, 'save-settings');
+    expect(saved.gameProfiles.find((p) => p.exe === 'house.exe')).toMatchObject({ name: 'House', captureMethod: 'window' });
+    expect(await waitForCall(page, 'dismiss-capture-advice')).toEqual({ exe: 'house.exe', quiet: false });
+    await expect(page.locator('#capture-advice')).toBeHidden();
+    await expect(page.locator('#banner')).toContainText('House is captured by window now');
+
+    page = await open('panel', { captureAdvice: { exe: 'skylinedrift.exe', name: 'Skyline Drift' } });
+    await page.click('#advice-window');
+    const profiles = (await waitForCall(page, 'save-settings')).gameProfiles.filter((p) => p.exe === 'skylinedrift.exe');
+    expect(profiles).toHaveLength(1);
+    expect(profiles[0], 'an existing profile keeps its other choices').toMatchObject({ captureMethod: 'window', autoRecord: true });
+
+    page = await open('panel', { captureAdvice: advice });
+    await page.click('#advice-quiet');
+    expect(await waitForCall(page, 'dismiss-capture-advice')).toEqual({ exe: 'house.exe', quiet: true });
+    await expect(page.locator('#capture-advice')).toBeHidden();
+    page = await open('panel', { captureAdvice: advice });
+    await page.click('#advice-dismiss');
+    expect(await waitForCall(page, 'dismiss-capture-advice')).toEqual({ exe: 'house.exe', quiet: false });
+    page = await open('panel');
+    await emit(page, 'capture-advice', advice);
+    await expect(page.locator('#capture-advice')).toBeVisible();
+  });
+
   test('#tidy-open and #tidy-dismiss answer the offer to tidy older folders', async ({ open }) => {
     let page = await open('panel', { tidyOffer: 7 });
     await expect(page.locator('#tidy-offer-text')).toContainText('7 files are in folders named by an older version');
@@ -345,6 +374,7 @@ test.describe('backend events', () => {
       [{ mode: 'detecting', app: 'Harbor Siege' }, 'Connecting to Harbor Siege', 'Recording its monitor for now'],
       [{ mode: 'game', app: 'Harbor Siege' }, 'Harbor Siege', 'Game capture'],
       [{ mode: 'fallback', app: 'Harbor Siege' }, 'Harbor Siege', 'Recording its monitor'],
+      [{ mode: 'monitor', app: 'Harbor Siege' }, 'Harbor Siege', 'Monitor capture, set in its game profile'],
       [{ mode: 'private', app: 'Harbor Siege' }, 'Harbor Siege', 'Video hidden by Capture privacy'],
       [{ mode: 'manual' }, 'Manual capture', 'Pinned capture target'],
     ];

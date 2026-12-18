@@ -1588,16 +1588,37 @@ impl Engine {
     }
 
     /// Tries to hook a fullscreen app, recording its monitor underneath until the hook lands or if it never does.
+    /// A game set to window capture is captured through Windows instead, and one set to monitor capture isn't hooked.
     pub fn capture_app(&self, app: &FullscreenApp) -> Result<(), String> {
         self.rpc("display", json!({ "hasOrigin": true, "x": app.monitor_left, "y": app.monitor_top }))?;
         self.set_display_visible(true)?;
+        let method = self.capture_method_for(&app.exe);
+        if method == Some(crate::settings::CAPTURE_MONITOR) {
+            let reason = format!("{} is set to monitor capture in its game profile", app.exe);
+            return self.rpc("gameOff", json!({ "reason": reason })).map(|_| ());
+        }
         self.rpc("game", json!({
             "window": window_match(app),
             "pid": app.pid,
             "privacy": self.privacy_for(&app.exe),
             // Veyra presents a processed window. Capture it through Windows without injecting a game hook.
-            "preferWindowCapture": app.exe.eq_ignore_ascii_case("veyra_qml_ui.exe"),
+            "preferWindowCapture": app.exe.eq_ignore_ascii_case("veyra_qml_ui.exe") || method == Some(crate::settings::CAPTURE_WINDOW),
         })).map(|_| ())
+    }
+
+    /// The capture method chosen in this game's profile: window or monitor, or None to hook it. Capture privacy needs
+    /// the hook and never shows the monitor, so a private game is always hooked.
+    pub fn capture_method_for(&self, exe: &str) -> Option<&'static str> {
+        let settings = self.current_settings();
+        let profile = settings.game_profiles.iter().find(|profile| profile.exe.eq_ignore_ascii_case(exe))?;
+        if profile.capture_privacy {
+            return None;
+        }
+        match profile.capture_method.as_deref() {
+            Some(crate::settings::CAPTURE_WINDOW) => Some(crate::settings::CAPTURE_WINDOW),
+            Some(crate::settings::CAPTURE_MONITOR) => Some(crate::settings::CAPTURE_MONITOR),
+            _ => None,
+        }
     }
 
     pub fn privacy_for(&self, exe: &str) -> bool {
@@ -1947,6 +1968,21 @@ mod tests {
             engine.set_game(Some(title.into()));
             assert_eq!(engine.video_destination(engine.clips_dir(), "Clip").1, name, "{title}");
         }
+    }
+
+    #[test]
+    fn a_profiles_capture_method_applies_unless_the_game_is_private() {
+        let root = PathBuf::from("output");
+        let mut settings = Settings::defaults(&root, 1920, 1080);
+        let profile = |exe: &str, method: &str, private: bool| crate::settings::GameProfile {
+            exe: exe.into(), name: exe.into(), quality: None, frame_rate: None, buffer_seconds: None, game_audio: None, vertical: None,
+            auto_record: false, capture_privacy: private, audio_preset: None, capture_method: Some(method.into()) };
+        settings.game_profiles = vec![profile("house.exe", "window", false), profile("arena.exe", "monitor", false), profile("secret.exe", "monitor", true)];
+        let engine = Engine::new(root.clone(), root, settings, Box::new(|_| {}));
+        assert_eq!(engine.capture_method_for("House.exe"), Some("window"));
+        assert_eq!(engine.capture_method_for("arena.exe"), Some("monitor"));
+        assert_eq!(engine.capture_method_for("secret.exe"), None, "Capture privacy needs the hook");
+        assert_eq!(engine.capture_method_for("other.exe"), None);
     }
 
     #[test]

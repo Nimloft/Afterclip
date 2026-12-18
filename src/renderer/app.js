@@ -31,6 +31,7 @@ let appVersion = '';
 let patchNotes = null;
 let seenVersion = '';
 let streamDeck = { offer: null, available: null };
+let captureAdvice = null; // A game that keeps falling back to monitor capture, offered window capture.
 let tidyOffer = 0; // Files from older versions that could move into their current group folders.
 let storageUsed = 0;
 let remote = { on: false };
@@ -92,12 +93,15 @@ function renderStatus() {
     detecting: `Connecting to ${capture.app ?? 'game'}`,
     game: capture.app ?? 'Game',
     fallback: capture.app ?? 'Fullscreen app',
+    monitor: capture.app ?? 'Game',
     private: capture.app ?? 'Protected game',
     card: 'Capture card',
     manual: settings?.manualTarget?.region ? 'Screen region' : settings?.manualTarget?.name ?? 'Manual capture',
   };
   let title = labels[capture.mode] ?? 'Recording';
-  let detail = capture.mode === 'game' ? 'Game capture' : capture.mode === 'fallback' ? 'Recording its monitor' : capture.mode === 'detecting' ? 'Recording its monitor for now' : 'Waiting for a game';
+  let detail = capture.mode === 'game' ? 'Game capture' : capture.mode === 'fallback' ? 'Recording its monitor'
+    : capture.mode === 'monitor' ? 'Monitor capture, set in its game profile'
+    : capture.mode === 'detecting' ? 'Recording its monitor for now' : 'Waiting for a game';
   if (capture.mode === 'card') detail = capture.noPicture ? 'No picture from the card. Close it in other apps such as OBS, and check the console is on with HDCP off. Afterclip keeps trying.' : 'Recording your capture card';
   else if (capture.mode === 'manual') detail = 'Pinned capture target';
   else if (capture.mode === 'private') detail = 'Video hidden by Capture privacy';
@@ -830,6 +834,8 @@ async function refresh() {
   seenVersion = state.settings.seenVersion ?? '';
   streamDeck = state.streamDeck ?? streamDeck;
   renderStreamDeck();
+  captureAdvice = state.captureAdvice ?? null;
+  renderCaptureAdvice();
   storageUsed = state.storageUsedBytes ?? 0;
   lastSession = state.lastSession ?? null;
   remote = state.remote ?? remote;
@@ -1605,7 +1611,7 @@ function fillNotes(box, text) {
 
 // Asked once on the home page, after any update, patch notes or Stream Deck offer. Until then nothing is sent.
 function renderUsageOffer() {
-  const busy = ['update-card', 'whats-new', 'deck-offer', 'tidy-offer'].some((id) => !$(id).hidden);
+  const busy = ['update-card', 'whats-new', 'deck-offer', 'tidy-offer', 'capture-advice'].some((id) => !$(id).hidden);
   $('usage-offer').hidden = !settings || typeof settings.usagePing === 'boolean' || busy;
 }
 
@@ -1615,6 +1621,34 @@ function answerUsage(yes) {
   renderUsageOffer();
   scheduleSave();
   if (yes) showBanner('Thanks! You can turn this off in Settings, under Privacy.', 'good');
+}
+
+function renderCaptureAdvice() {
+  $('capture-advice').hidden = !captureAdvice;
+  if (captureAdvice) {
+    $('capture-advice-title').textContent = `${captureAdvice.name} keeps switching to monitor capture`;
+  }
+  renderUsageOffer();
+}
+
+function answerCaptureAdvice(quiet) {
+  const { exe } = captureAdvice;
+  captureAdvice = null;
+  renderCaptureAdvice();
+  return api.invoke('dismiss-capture-advice', { exe, quiet });
+}
+
+/** Sets window capture in the game's profile, adding one if it has none, and saves it like any profile change. */
+function useWindowCapture() {
+  const { exe, name } = captureAdvice;
+  const profile = settings.gameProfiles.find((p) => p.exe === exe);
+  if (profile) profile.captureMethod = 'window';
+  else settings.gameProfiles.push({ exe, name, autoRecord: false, captureMethod: 'window' });
+  renderProfiles();
+  renderGamePicker();
+  scheduleSave();
+  showBanner(`${name} is captured by window now. Change it in Settings > Games.`, 'good');
+  return answerCaptureAdvice(false);
 }
 
 // Once after an update, when files sit in folders an older version named, such as after an old window title.
@@ -1918,10 +1952,14 @@ function renderProfiles() {
     const privacy = profileSelect('Capture privacy', p.capturePrivacy ? 'on' : 'off',
       [['off', 'Off'], ['on', 'Only while focused and hooked']], (value) => { p.capturePrivacy = value === 'on'; });
     privacy.title = 'Desktop and monitor fallback are disabled while any game has Capture privacy on.';
+    const method = profileSelect('Capture method', p.captureMethod ?? '',
+      [['', 'Automatic'], ['window', 'Window capture'], ['monitor', 'Monitor capture']], (value) => { p.captureMethod = optional(value); });
+    method.title = 'Automatic hooks the game and records its monitor until the hook lands. Window capture records the game\'s window through Windows, with no hook, which suits editors and games that keep falling back. Monitor capture records its whole monitor. Capture privacy always uses the hook.';
     card.append(
       head,
       record,
       privacy,
+      method,
       profileSelect('Quality', p.quality, [USE_DEFAULT, ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['full', 'Full quality']], (v) => { p.quality = optional(v); }),
       profileSelect('Frame rate', p.frameRate, [USE_DEFAULT, ['60', '60 fps'], ['120', '120 fps'], ['native', 'Native']], (v) => { p.frameRate = optional(v); }),
       profileSelect('Buffer', p.bufferSeconds, [USE_DEFAULT, ['60', '1 minute'], ['120', '2 minutes'], ['300', '5 minutes'], ['600', '10 minutes'], ['1800', '30 minutes']], (v) => { p.bufferSeconds = v ? Number(v) : undefined; }),
@@ -2220,6 +2258,7 @@ function showView(name) {
 api.on('status', (s) => { status = s; renderStatus(); });
 api.on('session', () => refresh());
 api.on('capture', (c) => { capture = c; renderStatus(); });
+api.on('capture-advice', (advice) => { captureAdvice = advice ?? null; renderCaptureAdvice(); });
 api.on('update', (u) => { update = u; renderUpdate(); });
 api.on('profile', (p) => { activeProfile = p.game ?? null; activeBuffer = p.bufferSeconds; renderSummary(); renderBuffer(); });
 api.on('panel-shown', () => { refresh(); updateLiveViews(); });
@@ -2364,6 +2403,9 @@ $('whats-new-close').onclick = () => api.invoke('dismiss-patch-notes').then(() =
   seenVersion = appVersion.replace(/-dev$/, '');
   renderPatchNotes();
 }).catch((e) => showBanner(errorText(e), 'bad'));
+$('advice-window').onclick = () => useWindowCapture().catch((e) => showBanner(errorText(e), 'bad'));
+$('advice-dismiss').onclick = () => answerCaptureAdvice(false).catch((e) => showBanner(errorText(e), 'bad'));
+$('advice-quiet').onclick = () => answerCaptureAdvice(true).catch((e) => showBanner(errorText(e), 'bad'));
 $('tidy-open').onclick = () => answerTidyOffer()
   .then(() => api.invoke('open-studio'))
   .catch((e) => showBanner(errorText(e), 'bad'));
