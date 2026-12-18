@@ -1954,7 +1954,7 @@ function renderProfiles() {
     privacy.title = 'Desktop and monitor fallback are disabled while any game has Capture privacy on.';
     const method = profileSelect('Capture method', p.captureMethod ?? '',
       [['', 'Automatic'], ['window', 'Window capture'], ['monitor', 'Monitor capture']], (value) => { p.captureMethod = optional(value); });
-    method.title = 'Automatic hooks the game and records its monitor until the hook lands. Window capture records the game\'s window through Windows, with no hook, which suits editors and games that keep falling back. Monitor capture records its whole monitor. Capture privacy always uses the hook.';
+    method.title = 'Automatic hooks the game and records its monitor until the hook lands. Window capture records the game\'s window through Windows, with no hook, which suits editors and games that keep falling back. Monitor capture records its whole monitor, unless any game has Capture privacy on. Capture privacy always uses the hook.';
     card.append(
       head,
       record,

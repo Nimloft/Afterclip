@@ -138,7 +138,7 @@ The library groups media by game or capture-device name. **Group clips by**, in 
 
 Give any game its own quality, frame rate, buffer length and game audio setting, used while it runs. **Auto-record** starts a full recording when a game opens and stops it when it closes.
 
-**Capture method** chooses how a game's picture is captured. **Automatic** hooks the game and records its monitor until the hook lands. **Window capture** records just the game's window through Windows, with no game hook, which suits engine editors and games that keep dropping the hook. **Monitor capture** records the game's whole monitor. A game with **Capture privacy** on always uses the hook.
+**Capture method** chooses how a game's picture is captured. **Automatic** hooks the game and records its monitor until the hook lands. **Window capture** records just the game's window through Windows, with no game hook, which suits engine editors and games that keep dropping the hook. **Monitor capture** records the game's whole monitor. A game with **Capture privacy** on always uses the hook, and while any game has it on, monitor capture is off, so a game set to **Monitor capture** is hooked instead.
 
 If a game keeps switching from game capture to monitor capture, three times in 20 minutes, Afterclip offers to capture it by window instead, once per game each time it runs. Choose **Use window capture**, **Not now**, or **Don't ask for this game**.
 

@@ -5,6 +5,8 @@ update itself. Each version starts with `## ` and its number. Lines that start w
 
 ## 1.9.4
 
+- Capture method, a new choice for each game in Settings > Games: Automatic hooks the game as before, Window capture records just its window through Windows with no game hook, and Monitor capture records its whole monitor. It applies straight away, without restarting capture. A game with Capture privacy on always uses the hook, and while any game has it on, a game set to Monitor capture is hooked instead, since Capture privacy turns monitor capture off.
+- When a game keeps switching from game capture to monitor capture, three times in 20 minutes, Afterclip offers to capture it by window instead, with a note if the panel is closed. Choose Use window capture to set it in the game's profile, Not now, or Don't ask for this game.
 - Key hints in a game's window title, such as • F2 for tools Ctrl+L to change server, are no longer copied into folder, file and library group names. Groups Afterclip already learned with them are renamed once, and a name you gave such a group stays.
 - Build and graphics tags in window titles, such as Unreal's (64-bit Development PCD3D_SM6), (DX12) or [Vulkan], are left out of folder, file and group names too.
 - Programs that run many different games, such as Unreal Editor, Unity, Godot, Java, Python and emulators like RetroArch, Dolphin and PCSX2, are grouped by window title even with Group clips by set to Program, so each game they run keeps its own folder and group.
@@ -14,8 +16,6 @@ update itself. Each version starts with `## ` and its number. Lines that start w
 - When Windows shuts down, restarts or signs out, Afterclip stops capture first, so a running recording is finished instead of cut off. It no longer logs this as the capture engine crashing or tries to start it again.
 - When Afterclip runs as admin, the capture engine now raises its graphics card priority as intended, which keeps capture smoother while a game works the card hard.
 - With game folders on, clips, recordings and screenshots made outside a game go in a Desktop folder instead of loose in Clips, Recordings or Screenshots. Reorganize existing files in Tools moves older ones there too.
-- Capture method, a new choice for each game in Settings > Games: Automatic hooks the game as before, Window capture records just its window through Windows with no game hook, and Monitor capture records its whole monitor. It applies straight away, without restarting capture. A game with Capture privacy on always uses the hook.
-- When a game keeps switching from game capture to monitor capture, three times in 20 minutes, Afterclip offers to capture it by window instead, with a note if the panel is closed. Choose Use window capture to set it in the game's profile, Not now, or Don't ask for this game.
 - After an update, if some of your files are in folders an older version named, such as after a title with a frame rate in it, the home panel offers to open Tools so you can preview the moves. It asks once per update.
 
 ## 1.9.3

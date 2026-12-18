@@ -2594,8 +2594,11 @@ fn main() {
                                 else { condition.to_string() };
                             core.activity.incident(message);
                             if state.mode == "fallback" {
-                                if let (Some(exe), Some(title)) = (&state.exe, &state.app) {
-                                    capture_advice::fell_back(&core, exe, title);
+                                if let (Some(exe), Some(title)) = (state.exe.clone(), state.app.clone()) {
+                                    // On its own thread: this runs while the capture manager holds its state, and the
+                                    // check reads the settings, which other threads hold while asking for that state.
+                                    let core: Shared = Arc::clone(&core);
+                                    thread::spawn(move || capture_advice::fell_back(&core, &exe, &title));
                                 }
                             }
                         }

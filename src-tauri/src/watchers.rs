@@ -103,7 +103,9 @@ pub(crate) fn watch_memory(core: Shared) {
             core.engine.prune_disk();
         }
         let status = core.engine.status();
-        if !status.buffering || status.privacy_paused || status.buffer_on_disk || !core.settings.lock().unwrap().free_memory_in_games || running_game(&core).is_none() {
+        // Read on its own, so the settings aren't held while asking the capture manager, whose updates read them.
+        let free_memory_in_games = core.settings.lock().unwrap().free_memory_in_games;
+        if !status.buffering || status.privacy_paused || status.buffer_on_disk || !free_memory_in_games || running_game(&core).is_none() {
             low_readings = 0;
             continue;
         }

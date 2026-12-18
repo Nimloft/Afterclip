@@ -1607,7 +1607,8 @@ impl Engine {
     }
 
     /// The capture method chosen in this game's profile: window or monitor, or None to hook it. Capture privacy needs
-    /// the hook and never shows the monitor, so a private game is always hooked.
+    /// the hook, so a private game is always hooked. It also turns monitor capture off for every game, so while any game
+    /// has it, one set to monitor capture is hooked too rather than recording a black picture.
     pub fn capture_method_for(&self, exe: &str) -> Option<&'static str> {
         let settings = self.current_settings();
         let profile = settings.game_profiles.iter().find(|profile| profile.exe.eq_ignore_ascii_case(exe))?;
@@ -1616,7 +1617,9 @@ impl Engine {
         }
         match profile.capture_method.as_deref() {
             Some(crate::settings::CAPTURE_WINDOW) => Some(crate::settings::CAPTURE_WINDOW),
-            Some(crate::settings::CAPTURE_MONITOR) => Some(crate::settings::CAPTURE_MONITOR),
+            Some(crate::settings::CAPTURE_MONITOR) if !settings.game_profiles.iter().any(|other| other.capture_privacy) => {
+                Some(crate::settings::CAPTURE_MONITOR)
+            }
             _ => None,
         }
     }
@@ -1977,12 +1980,17 @@ mod tests {
         let profile = |exe: &str, method: &str, private: bool| crate::settings::GameProfile {
             exe: exe.into(), name: exe.into(), quality: None, frame_rate: None, buffer_seconds: None, game_audio: None, vertical: None,
             auto_record: false, capture_privacy: private, audio_preset: None, capture_method: Some(method.into()) };
-        settings.game_profiles = vec![profile("house.exe", "window", false), profile("arena.exe", "monitor", false), profile("secret.exe", "monitor", true)];
-        let engine = Engine::new(root.clone(), root, settings, Box::new(|_| {}));
+        settings.game_profiles = vec![profile("house.exe", "window", false), profile("arena.exe", "monitor", false)];
+        let engine = Engine::new(root.clone(), root, settings.clone(), Box::new(|_| {}));
         assert_eq!(engine.capture_method_for("House.exe"), Some("window"));
         assert_eq!(engine.capture_method_for("arena.exe"), Some("monitor"));
-        assert_eq!(engine.capture_method_for("secret.exe"), None, "Capture privacy needs the hook");
         assert_eq!(engine.capture_method_for("other.exe"), None);
+
+        settings.game_profiles.push(profile("secret.exe", "monitor", true));
+        engine.use_settings(settings);
+        assert_eq!(engine.capture_method_for("secret.exe"), None, "Capture privacy needs the hook");
+        assert_eq!(engine.capture_method_for("arena.exe"), None, "monitor capture is off while any game has Capture privacy");
+        assert_eq!(engine.capture_method_for("house.exe"), Some("window"), "window capture still works");
     }
 
     #[test]
