@@ -224,6 +224,9 @@ test.describe('capture reports', () => {
     page = await open('studio', { incidents: [{ at: fixtures.NOW - 60000, message: 'Switched from game capture to monitor capture.' }] });
     await page.click('#load-incidents');
     await expect(page.locator('#capture-incidents li')).toHaveText(['07/12/2026, 17:59:00 · Switched from game capture to monitor capture.']);
+    page = await open('studio', { incidents: [{ at: fixtures.NOW - 120000, lastAt: fixtures.NOW - 60000, count: 12, message: 'game hook fell back to monitor capture' }] });
+    await page.click('#load-incidents');
+    await expect(page.locator('#capture-incidents li')).toHaveText(['07/12/2026, 17:58:00 · game hook fell back to monitor capture · 12 times, last at 07/12/2026, 17:59:00']);
   });
 });
 

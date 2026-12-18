@@ -224,14 +224,19 @@ impl Engine {
     }
 
     /// Files are named after the window title without a live frame-rate readout. With game folders on, versions of the
-    /// same game share a folder, and so do all of a program's titles when grouping by program.
+    /// same game share a folder, and so do all of a program's titles when grouping by program. Captures made outside a
+    /// game go in a Desktop folder, the library group they show in.
     fn game_destination(&self, base: PathBuf, fallback: &str, settings: &Settings) -> (PathBuf, String) {
-        let Some(game) = self.safe_game() else { return (base, fallback.to_string()); };
+        let Some(game) = self.safe_game() else {
+            let folder = if settings.game_folders { base.join(settings.source_name(DESKTOP_FOLDER)) } else { base };
+            return (folder, fallback.to_string());
+        };
         let name = file_title(&game);
         if !settings.game_folders {
             return (base, name);
         }
         let program = settings.groups_by_program().then(|| self.program.lock().unwrap().clone()).flatten()
+            .filter(|exe| !crate::library::hosts_many_games(exe))
             .and_then(|exe| self.program_names.lock().unwrap().get(&exe).cloned());
         let title = program.unwrap_or_else(|| game_label(&game));
         let folder = base.join(settings.source_name(&title));
@@ -1077,7 +1082,7 @@ impl Engine {
     /// first, since some are written with a colon, as in "FPS: 144", which a file name can't hold.
     fn safe_game(&self) -> Option<String> {
         let game = self.game.lock().unwrap();
-        let safe: String = without_frame_rate(game.as_deref().unwrap_or("")).chars()
+        let safe: String = without_readouts(game.as_deref().unwrap_or("")).chars()
             // % too, because split recordings name their files through a date pattern.
             .filter(|c| !r#"<>:"/\|?*%"#.contains(*c) && !c.is_control())
             .collect();
@@ -1613,19 +1618,87 @@ impl Engine {
     }
 }
 
+/// The folder and library group for clips, recordings and screenshots made outside a game.
+pub(crate) const DESKTOP_FOLDER: &str = "Desktop";
+
 pub(crate) fn game_label(title: &str) -> String {
-    let short = unversioned_game_title(title).split_whitespace().collect::<Vec<_>>().join(" ");
+    let short = unversioned_game_title(without_readouts(title)).split_whitespace().collect::<Vec<_>>().join(" ");
     if short == title {
         return short;
     }
     crate::library::clean_file_stem(&short).unwrap_or_else(|_| title.to_string())
 }
 
-/// A file name for a window title: the title without a live frame-rate readout, and with single spaces.
-/// Versions stay, since they tell files apart when game folders are off.
+/// A file name for a window title: the title without a live frame-rate readout, build tag or key hints, and with
+/// single spaces. Versions stay, since they tell files apart when game folders are off.
 fn file_title(title: &str) -> String {
-    let short = without_frame_rate(title).split_whitespace().collect::<Vec<_>>().join(" ");
+    let short = without_readouts(title).split_whitespace().collect::<Vec<_>>().join(" ");
     crate::library::clean_file_stem(&short).unwrap_or_else(|_| title.to_string())
+}
+
+/// The title without what games add after their name that isn't part of it: a live frame-rate readout, a build or
+/// graphics tag such as Unreal's "(64-bit Development PCD3D_SM6)" or "(DX12)", and key hints such as
+/// "• F2 for tools Ctrl+L to change server". Versions stay.
+pub(crate) fn without_readouts(title: &str) -> &str {
+    let mut short = title;
+    loop {
+        let next = without_build_tag(without_key_hints(without_frame_rate(short)));
+        if next.len() == short.len() {
+            return short;
+        }
+        short = next;
+    }
+}
+
+/// The title without a bracketed build or graphics tag at its end.
+fn without_build_tag(title: &str) -> &str {
+    let trimmed = title.trim_end();
+    let open = match trimmed.chars().last() {
+        Some(')') => '(',
+        Some(']') => '[',
+        _ => return title,
+    };
+    let Some(start) = trimmed.rfind(open) else { return title; };
+    if !is_build_tag(&trimmed[start + 1..trimmed.len() - 1]) {
+        return title;
+    }
+    name_before(trimmed, start).unwrap_or(title)
+}
+
+/// "64-bit Development PCD3D_SM6", "DX12" or "Vulkan", but not a subtitle such as "Remastered" or "64".
+fn is_build_tag(inner: &str) -> bool {
+    const GRAPHICS: [&str; 10] = ["dx9", "dx10", "dx11", "dx12", "directx 11", "directx 12", "d3d11", "d3d12", "vulkan", "opengl"];
+    let inner = inner.split_whitespace().collect::<Vec<_>>().join(" ").to_ascii_lowercase();
+    GRAPHICS.contains(&inner.as_str()) || inner.split(' ').any(|word| {
+        matches!(word, "64-bit" | "32-bit")
+            || ["pcd3d_", "sf_vulkan", "sf_metal", "glsl_"].iter().any(|prefix| word.starts_with(prefix))
+    })
+}
+
+/// The title before a separator followed by key hints, as in "Furrow Dev • F2 tools F3 inspector". At least two keys
+/// must follow, so a name such as "Racing - F1 Edition" is left alone.
+fn without_key_hints(title: &str) -> &str {
+    for (index, _) in title.match_indices(char::is_whitespace) {
+        let mut rest = title[index..].split_whitespace();
+        if !rest.next().is_some_and(|mark| matches!(mark, "•" | "·" | "|" | "-" | "–" | "—")) {
+            continue;
+        }
+        if rest.filter(|word| is_key_hint(word)).count() >= 2 {
+            if let Some(name) = name_before(title, index) {
+                return name;
+            }
+        }
+    }
+    title
+}
+
+/// F1 to F24, or a shortcut such as Ctrl+L or Alt+Enter.
+fn is_key_hint(word: &str) -> bool {
+    let lower = word.trim_matches(|c: char| matches!(c, ',' | '.' | ';' | ':' | '(' | ')' | '[' | ']')).to_ascii_lowercase();
+    let function_key = lower.strip_prefix('f')
+        .is_some_and(|number| !number.starts_with('0') && number.parse::<u8>().is_ok_and(|n| (1..=24).contains(&n)));
+    let shortcut = ["ctrl+", "alt+", "shift+", "cmd+", "win+"].iter().any(|modifier| lower.len() > modifier.len() && lower.starts_with(modifier));
+    function_key || shortcut
 }
 
 /// The title before `index`, without the separators that came before a version or readout.
@@ -1830,6 +1903,16 @@ mod tests {
             ("Game v1.2 Deluxe Edition", "Game v1.2 Deluxe Edition"),
             ("CaptureCard", "CaptureCard"),
             ("CON v1.2.3", "CON v1.2.3"),
+            ("House (64-bit Development PCD3D_SM6)", "House"),
+            ("House (64-bit Shipping SF_VULKAN_SM5)", "House"),
+            ("Rust (DX11)", "Rust"),
+            ("Example Game [Vulkan] 144 fps", "Example Game"),
+            ("Example Game (Remastered)", "Example Game (Remastered)"),
+            ("Super Mario 64", "Super Mario 64"),
+            ("Furrow Dev Silo • F2 for Furrow tools Ctrl+L to change server", "Furrow Dev Silo"),
+            ("Furrow Dev • F2 tools F3 playback inspector F11 fullscreen", "Furrow Dev"),
+            ("Racing - F1 Edition", "Racing - F1 Edition"),
+            ("Game - Press F11 for fullscreen", "Game - Press F11 for fullscreen"),
         ] {
             engine.set_game(Some(title.into()));
             for (base, fallback) in [(engine.clips_dir(), "Clip"), (engine.recordings_dir(), "Recording")] {
@@ -1839,9 +1922,12 @@ mod tests {
         }
 
         engine.set_game(None);
-        assert_eq!(engine.video_destination(engine.clips_dir(), "Clip"), (engine.clips_dir(), "Clip".into()));
+        assert_eq!(engine.video_destination(engine.clips_dir(), "Clip"), (engine.clips_dir().join("Desktop"), "Clip".into()),
+            "outside a game, in the Desktop folder");
         settings.game_folders = false;
         engine.use_settings(settings);
+        engine.set_game(None);
+        assert_eq!(engine.video_destination(engine.clips_dir(), "Clip"), (engine.clips_dir(), "Clip".into()));
         engine.set_game(Some("Veyra 2.2.5".into()));
         assert_eq!(engine.video_destination(engine.clips_dir(), "Clip"), (engine.clips_dir(), "Veyra 2.2.5".into()));
     }
@@ -1855,6 +1941,8 @@ mod tests {
             ("Americas  LarpCity v1.3.0 51 fps 19.6 ms/frame 11 draws/frame", "Americas LarpCity v1.3.0"),
             ("Veyra 2.2.5", "Veyra 2.2.5"),
             ("60 fps", "60 fps"),
+            ("House (64-bit Development PCD3D_SM6)", "House"),
+            ("Furrow Dev Silo v0.4.1 • F2 for tools Ctrl+L to change server", "Furrow Dev Silo v0.4.1"),
         ] {
             engine.set_game(Some(title.into()));
             assert_eq!(engine.video_destination(engine.clips_dir(), "Clip").1, name, "{title}");
@@ -1878,6 +1966,9 @@ mod tests {
         assert_eq!((folder, name.as_str()), (engine.clips_dir().join("Americas LarpCity"), "Americas larp"));
         assert_eq!(place("Americas larp", Some("other.exe")).0, engine.clips_dir().join("Americas larp"), "an unknown program");
         assert_eq!(place("Americas larp", None).0, engine.clips_dir().join("Americas larp"), "no program");
+        engine.set_program_names([("unrealeditor.exe".to_string(), "House".to_string())].into());
+        assert_eq!(place("Barn (64-bit Development PCD3D_SM6)", Some("UnrealEditor.exe")).0, engine.clips_dir().join("Barn"),
+            "an engine editor runs many games, so each keeps its own folder");
 
         settings.group_by = "title".into();
         engine.use_settings(settings);
@@ -1914,7 +2005,7 @@ mod tests {
 
         settings.record_this_pc = true;
         engine.use_settings(settings);
-        assert_eq!(engine.video_destination(engine.recordings_dir(), "Recording"), (engine.recordings_dir(), "Recording".into()));
+        assert_eq!(engine.video_destination(engine.recordings_dir(), "Recording"), (engine.recordings_dir().join("Desktop"), "Recording".into()));
         engine.set_game(Some("Example Game".into()));
         assert_eq!(engine.video_destination(engine.clips_dir(), "Clip"), (engine.clips_dir().join("Example Game"), "Example Game".into()));
     }

@@ -303,7 +303,8 @@ pub(crate) fn watch_engine(core: Shared) {
     let mut capture_failed = false;
     loop {
         thread::sleep(HEALTH_CHECK_EVERY);
-        if core.quitting.load(Ordering::SeqCst) || core.paused.load(Ordering::SeqCst) {
+        // The engine closes with Windows when it shuts down or signs out, which isn't a crash to log or recover from.
+        if core.quitting.load(Ordering::SeqCst) || core.paused.load(Ordering::SeqCst) || win32::session_ending() {
             failed_at = None;
             continue;
         }

@@ -226,9 +226,10 @@ $('library-backup').onclick = action(async () => {
 
 $('load-incidents').onclick = action(async () => {
   const incidents = await api.invoke('capture-incidents');
-  $('capture-incidents').replaceChildren(...incidents.map(({ at, message }) => {
+  $('capture-incidents').replaceChildren(...incidents.map(({ at, message, count = 1, lastAt }) => {
     const item = document.createElement('li');
-    item.textContent = `${new Date(at).toLocaleString()} · ${message}`;
+    const repeats = count > 1 && lastAt ? ` · ${count} times, last at ${new Date(lastAt).toLocaleString()}` : '';
+    item.textContent = `${new Date(at).toLocaleString()} · ${message}${repeats}`;
     return item;
   }));
   if (!incidents.length) note('No capture interruptions have been logged.');

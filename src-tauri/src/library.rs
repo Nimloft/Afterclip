@@ -40,6 +40,23 @@ pub struct Program {
 const MAX_PROGRAMS: usize = 500;
 const MAX_PROGRAM_TITLES: usize = 100;
 
+/// Programs that run many different games, such as game engine editors, emulators and runtimes. Grouping by program
+/// would put every game they run in one group, so their clips are grouped by window title instead.
+const GAME_HOSTS: &[&str] = &[
+    "unrealeditor", "ue4editor", "unity", "godot", "javaw", "java", "python", "pythonw", "love", "nw",
+    "retroarch", "dolphin", "pcsx2", "rpcs3", "duckstation", "ppsspp", "cemu", "ryujinx", "yuzu", "citra",
+    "xemu", "xenia", "mame", "melonds", "mgba", "dosbox", "scummvm", "vita3k", "shadps4",
+];
+
+/// Whether this program file runs many different games. Names such as godot_v4.3-stable_win64.exe or
+/// pcsx2-qt.exe count by how they start.
+pub fn hosts_many_games(exe: &str) -> bool {
+    let exe = exe.trim().to_lowercase();
+    let stem = exe.strip_suffix(".exe").unwrap_or(&exe);
+    GAME_HOSTS.iter().any(|host| stem == *host
+        || stem.strip_prefix(host).is_some_and(|rest| rest.starts_with(['_', '-', '.', ' ']) || rest.starts_with(|c: char| c.is_ascii_digit())))
+}
+
 impl LibraryData {
     pub fn load(file: &Path) -> Self {
         crate::json_file::read(file, |bytes| serde_json::from_slice(bytes).ok()).unwrap_or_default()
@@ -84,7 +101,8 @@ impl LibraryData {
     pub fn learn_program(&mut self, exe: &str, title: &str) -> bool {
         let exe = exe.trim().to_lowercase();
         let title = title.trim();
-        if exe.is_empty() || title.is_empty() || (self.programs.len() >= MAX_PROGRAMS && !self.programs.contains_key(&exe)) {
+        if exe.is_empty() || title.is_empty() || hosts_many_games(&exe)
+            || (self.programs.len() >= MAX_PROGRAMS && !self.programs.contains_key(&exe)) {
             return false;
         }
         let program = self.programs.entry(exe).or_insert_with(|| Program { name: title.to_string(), titles: BTreeSet::new() });
@@ -99,16 +117,40 @@ impl LibraryData {
                 let room = MAX_PROGRAM_TITLES.saturating_sub(known.titles.len());
                 let new: Vec<_> = program.titles.into_iter().filter(|title| !known.titles.contains(title)).take(room).collect();
                 known.titles.extend(new);
-            } else if self.programs.len() < MAX_PROGRAMS && !program.name.trim().is_empty() {
+            } else if self.programs.len() < MAX_PROGRAMS && !program.name.trim().is_empty() && !hosts_many_games(&exe) {
                 self.programs.insert(exe, program);
             }
         }
     }
 
-    /// The name of the program known to have shown this title, without its version or frame rate.
+    /// The name of the program known to have shown this title, without its version or frame rate. When more than one
+    /// program has shown it, the one named after it wins, and if none is, the title isn't put in any of their groups.
     pub fn program_name(&self, title: &str) -> Option<&str> {
         let title = title.trim().to_lowercase();
-        self.programs.values().find(|program| program.titles.contains(&title)).map(|program| program.name.as_str())
+        let mut shown = self.programs.values().filter(|program| program.titles.contains(&title));
+        let first = shown.next()?;
+        let others: Vec<&Program> = shown.collect();
+        if others.is_empty() {
+            return Some(first.name.as_str());
+        }
+        std::iter::once(first).chain(others).find(|program| program.name.to_lowercase() == title).map(|program| program.name.as_str())
+    }
+
+    /// Brings programs learned by an older version in line with what this one would learn: forgets programs that
+    /// aren't games or that run many games, and names each one and its titles with `label`. Hands back each group
+    /// name that changed, old then new, so a name someone gave that group can follow it.
+    pub fn tidy_programs(&mut self, label: impl Fn(&str) -> String, not_game: impl Fn(&str) -> bool) -> Vec<(String, String)> {
+        self.programs.retain(|exe, _| !hosts_many_games(exe) && !not_game(exe));
+        let mut renamed = Vec::new();
+        for program in self.programs.values_mut() {
+            let name = label(&program.name);
+            if !name.is_empty() && name != program.name {
+                renamed.push((std::mem::replace(&mut program.name, name), program.name.clone()));
+            }
+            let titles = std::mem::take(&mut program.titles);
+            program.titles = titles.iter().map(|title| label(title).to_lowercase()).filter(|title| !title.is_empty()).collect();
+        }
+        renamed
     }
 
     /// Each known program's name, by its lower-case program file.
@@ -286,6 +328,50 @@ mod tests {
         assert_eq!(data.program_name("veyra"), Some("Veyra"));
         let saved: LibraryData = serde_json::from_value(serde_json::to_value(&data).unwrap()).unwrap();
         assert_eq!(saved.programs, data.programs);
+    }
+
+    #[test]
+    fn a_title_two_programs_showed_goes_to_the_one_named_after_it() {
+        let mut data = LibraryData::default();
+        data.learn_program("furrow-silo-dev.exe", "Furrow Dev Silo");
+        data.learn_program("furrow-silo-dev.exe", "Furrow Dev");
+        data.learn_program("smoke.exe", "Furrow Dev");
+        assert_eq!(data.program_name("furrow dev"), Some("Furrow Dev"), "not whichever program sorts first");
+        assert_eq!(data.program_name("furrow dev silo"), Some("Furrow Dev Silo"));
+        data.learn_program("other.exe", "Shared Title");
+        data.learn_program("another.exe", "Another");
+        data.learn_program("another.exe", "Shared Title");
+        data.programs.get_mut("other.exe").unwrap().name = "Other".into();
+        assert_eq!(data.program_name("shared title"), None, "no program is named after it, so it stays in its own group");
+    }
+
+    #[test]
+    fn programs_that_run_many_games_are_not_learned() {
+        let mut data = LibraryData::default();
+        for exe in ["UnrealEditor.exe", "javaw.exe", "godot_v4.3-stable_win64.exe", "pcsx2-qt.exe", "python3.12.exe", "RetroArch.exe"] {
+            assert!(hosts_many_games(exe), "{exe}");
+            assert!(!data.learn_program(exe, "Some game"), "{exe}");
+        }
+        for exe in ["House-Win64-Shipping.exe", "lovers.exe", "javelin.exe", "vodka.exe"] {
+            assert!(!hosts_many_games(exe), "{exe}");
+        }
+    }
+
+    #[test]
+    fn tidying_renames_and_forgets_programs_learned_by_older_versions() {
+        let mut data = LibraryData::default();
+        data.programs.insert("unrealeditor.exe".into(), Program { name: "House (64-bit Development PCD3D_SM6)".into(), titles: ["house (64-bit development pcd3d_sm6)".to_string()].into() });
+        data.programs.insert("greenshot.exe".into(), Program { name: "Greenshot capture form".into(), titles: ["greenshot capture form".to_string()].into() });
+        data.programs.insert("furrow-silo-dev.exe".into(), Program {
+            name: "Furrow Dev Silo • F2 for Furrow tools Ctrl+L to change server".into(),
+            titles: ["furrow dev silo • f2 for furrow tools ctrl+l to change server".to_string(), "furrow dev".to_string()].into(),
+        });
+        data.programs.insert("vodka.exe".into(), Program { name: "Americas larp".into(), titles: ["americas larp".to_string()].into() });
+        let renamed = data.tidy_programs(crate::engine::game_label, |exe| exe == "greenshot.exe");
+        assert_eq!(renamed, [("Furrow Dev Silo • F2 for Furrow tools Ctrl+L to change server".to_string(), "Furrow Dev Silo".to_string())]);
+        assert_eq!(data.programs.keys().collect::<Vec<_>>(), ["furrow-silo-dev.exe", "vodka.exe"]);
+        assert_eq!(data.programs["furrow-silo-dev.exe"].titles, ["furrow dev".to_string(), "furrow dev silo".to_string()].into());
+        assert_eq!(data.programs["vodka.exe"].name, "Americas larp", "a name that was already clean stays");
     }
 
     #[test]

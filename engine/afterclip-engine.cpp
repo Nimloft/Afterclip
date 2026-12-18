@@ -2405,6 +2405,26 @@ static std::string toUtf8(const wchar_t *s)
 	return out;
 }
 
+// Raising the engine's GPU scheduling priority, which keeps capture smooth while a game loads the card, needs the
+// increase-priority privilege switched on. An elevated token has it, but off, so the D3D11 setup found it missing
+// even when Afterclip ran as admin. Without elevation there's nothing to switch on, and capture carries on as before.
+static void enableGpuPriorityPrivilege()
+{
+	HANDLE token;
+	if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, &token))
+		return;
+	TOKEN_PRIVILEGES privileges = {};
+	privileges.PrivilegeCount = 1;
+	privileges.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED;
+	if (LookupPrivilegeValueW(nullptr, L"SeIncreaseBasePriorityPrivilege", &privileges.Privileges[0].Luid)) {
+		// It succeeds without assigning a privilege the token doesn't hold, which GetLastError tells apart.
+		const bool enabled = AdjustTokenPrivileges(token, FALSE, &privileges, sizeof(privileges), nullptr, nullptr)
+				     && GetLastError() == ERROR_SUCCESS;
+		blog(LOG_INFO, enabled ? "GPU priority privilege enabled" : "GPU priority privilege not held (not elevated)");
+	}
+	CloseHandle(token);
+}
+
 int main()
 {
 	// Windows refuses desktop duplication to processes that aren't DPI aware, which records black.
@@ -2429,6 +2449,7 @@ int main()
 	g_replayStopped = CreateEventW(nullptr, TRUE, FALSE, nullptr);
 	g_queued = CreateEventW(nullptr, FALSE, FALSE, nullptr);
 
+	enableGpuPriorityPrivilege();
 	if (!obs_startup("en-US", config.c_str(), nullptr)) {
 		fprintf(stderr, "obs_startup failed\n");
 		return 1;

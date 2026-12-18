@@ -259,6 +259,22 @@ test.describe('offers above the capture card', () => {
     await expect(page.locator('#deck-offer')).toBeHidden();
   });
 
+  test('#tidy-open and #tidy-dismiss answer the offer to tidy older folders', async ({ open }) => {
+    let page = await open('panel', { tidyOffer: 7 });
+    await expect(page.locator('#tidy-offer-text')).toContainText('7 files are in folders named by an older version');
+    await page.click('#tidy-open');
+    await waitForCall(page, 'dismiss-folder-tidy');
+    await waitForCall(page, 'open-studio');
+    await expect(page.locator('#tidy-offer')).toBeHidden();
+    page = await open('panel', { tidyOffer: 1 });
+    await expect(page.locator('#tidy-offer-text')).toContainText('1 file is');
+    await page.click('#tidy-dismiss');
+    await waitForCall(page, 'dismiss-folder-tidy');
+    await expect(page.locator('#tidy-offer')).toBeHidden();
+    page = await open('panel');
+    await expect(page.locator('#tidy-offer')).toBeHidden();
+  });
+
   test('#usage-yes and #usage-no answer the usage count question once', async ({ open }) => {
     let page = await open('panel', { settings: { usagePing: null } });
     await expect(page.locator('#usage-offer')).toBeVisible();

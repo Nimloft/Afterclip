@@ -42,7 +42,7 @@ function settings() {
     replayHotkey: '', replayRamMb: 0, resolution: '1080', runAsAdmin: false, screenshotHotkey: 'Alt+Shift+S',
     seenVersion: '1.9.1', shareRecipes: [{ name: 'Discord small', action: 'compress', tracks: [0], even: true, maxMb: 10 }],
     skippedUpdate: '', starClipHotkey: 'Alt+Shift+F', starClipSeconds: 30, startMinimized: true, storageLimitGb: 0,
-    streamDeckOfferSeen: '', testPattern: false, toastCorner: 'top-right', toastEnabled: true, uploadField: 'file',
+    streamDeckOfferSeen: '', tidyOfferSeen: '', testPattern: false, toastCorner: 'top-right', toastEnabled: true, uploadField: 'file',
     uploadToken: '', uploadUrl: '', usagePing: false, verticalFaceCam: true, verticalLayouts: {}, verticalMode: false,
     weeklyReel: false, weeklyReelTag: '', width: 1920,
   };

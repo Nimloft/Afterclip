@@ -19,6 +19,7 @@ fn base_for(core: &Core, file: &Path) -> Option<PathBuf> {
 
 fn plan(core: &Core) -> Vec<FolderMove> {
     let library = core.library.lock().unwrap().clone();
+    let game_folders = core.settings.lock().unwrap().game_folders;
     let interrupted: HashSet<_> = core.engine.recording_journal.files(None).into_iter().collect();
     let mut items = media::list_media_with(core, false);
     items.sort_by(|a, b| a.file.cmp(&b.file));
@@ -27,7 +28,8 @@ fn plan(core: &Core) -> Vec<FolderMove> {
         let from = PathBuf::from(&item.file);
         let base = base_for(core, &from)?;
         let source = media::original_source(&from, &item.name, library.games.get(&item.name).map(String::as_str))?;
-        if matches!(source, "Desktop" | "Merged clip" | "Edit clip") { return None; }
+        // Captures from outside a game only have a folder of their own with game folders on.
+        if matches!(source, "Merged clip" | "Edit clip") || (source == engine::DESKTOP_FOLDER && !game_folders) { return None; }
         let folder = clean_file_stem(item.game.as_deref()?).ok()?;
         let to = base.join(folder).join(&item.name);
         if media::same_path(&from, &to) { return None; }
@@ -37,6 +39,33 @@ fn plan(core: &Core) -> Vec<FolderMove> {
             } else { None };
         Some(FolderMove { from, to, blocked: reason.is_some(), reason: reason.map(str::to_owned) })
     }).collect()
+}
+
+/// After an update, how many files could move into their current group folders, such as clips in folders named
+/// after an old window title. Zero once the offer was answered for this version, or with game folders off.
+#[tauri::command(async)]
+pub fn folder_tidy_offer(core: tauri::State<Shared>) -> usize {
+    let release = release_version(&core.app.package_info().version.to_string());
+    {
+        let settings = core.settings.lock().unwrap();
+        // A fresh install starts with this version's offer answered, since it has nothing from an older one to tidy.
+        if !settings.game_folders || settings.tidy_offer_seen == release {
+            return 0;
+        }
+    }
+    let _settings = core.restart_lock.lock().unwrap();
+    let _storage = core.storage_lock.lock().unwrap();
+    plan(&core).iter().filter(|item| !item.blocked).count()
+}
+
+#[tauri::command]
+pub fn dismiss_folder_tidy(core: tauri::State<Shared>) -> Result<(), String> {
+    let saved = {
+        let mut settings = core.settings.lock().unwrap();
+        settings.tidy_offer_seen = release_version(&core.app.package_info().version.to_string());
+        settings.clone()
+    };
+    saved.save(&core.settings_file).map_err(|e| e.to_string())
 }
 
 #[tauri::command(async)]

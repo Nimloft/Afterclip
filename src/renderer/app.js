@@ -31,6 +31,7 @@ let appVersion = '';
 let patchNotes = null;
 let seenVersion = '';
 let streamDeck = { offer: null, available: null };
+let tidyOffer = 0; // Files from older versions that could move into their current group folders.
 let storageUsed = 0;
 let remote = { on: false };
 
@@ -1604,7 +1605,7 @@ function fillNotes(box, text) {
 
 // Asked once on the home page, after any update, patch notes or Stream Deck offer. Until then nothing is sent.
 function renderUsageOffer() {
-  const busy = ['update-card', 'whats-new', 'deck-offer'].some((id) => !$(id).hidden);
+  const busy = ['update-card', 'whats-new', 'deck-offer', 'tidy-offer'].some((id) => !$(id).hidden);
   $('usage-offer').hidden = !settings || typeof settings.usagePing === 'boolean' || busy;
 }
 
@@ -1614,6 +1615,19 @@ function answerUsage(yes) {
   renderUsageOffer();
   scheduleSave();
   if (yes) showBanner('Thanks! You can turn this off in Settings, under Privacy.', 'good');
+}
+
+// Once after an update, when files sit in folders an older version named, such as after an old window title.
+function renderTidyOffer() {
+  $('tidy-offer').hidden = !tidyOffer;
+  $('tidy-offer-text').textContent = `${tidyOffer === 1 ? '1 file is' : `${tidyOffer} files are`} in folders named by an older version of Afterclip. In Tools, choose Preview folder moves to see where they'd go before moving them.`;
+  renderUsageOffer();
+}
+
+function answerTidyOffer() {
+  tidyOffer = 0;
+  renderTidyOffer();
+  return api.invoke('dismiss-folder-tidy');
 }
 
 function renderStreamDeck() {
@@ -2350,6 +2364,10 @@ $('whats-new-close').onclick = () => api.invoke('dismiss-patch-notes').then(() =
   seenVersion = appVersion.replace(/-dev$/, '');
   renderPatchNotes();
 }).catch((e) => showBanner(errorText(e), 'bad'));
+$('tidy-open').onclick = () => answerTidyOffer()
+  .then(() => api.invoke('open-studio'))
+  .catch((e) => showBanner(errorText(e), 'bad'));
+$('tidy-dismiss').onclick = () => answerTidyOffer().catch((e) => showBanner(errorText(e), 'bad'));
 $('deck-install').onclick = installStreamDeckPlugin;
 $('deck-plugin-install').onclick = installStreamDeckPlugin;
 $('deck-dismiss').onclick = () => api.invoke('dismiss-stream-deck-plugin').then(() => {
@@ -2732,6 +2750,10 @@ refresh().then((state) => {
   renderEstimate();
   if (state.hotkeyFailures.length) showBanner(`These hotkeys are held by another app: ${state.hotkeyFailures.join(', ')}`, 'bad');
   else offerRecovery();
+  api.invoke('folder-tidy-offer').then((count) => {
+    tidyOffer = count;
+    renderTidyOffer();
+  }).catch(() => {});
 }).finally(() => api.ready());
 
 /** A recording cut off by a crash or power cut can usually be saved. Asks once each start until it is. */

@@ -134,6 +134,8 @@ function installAfterclipMock(config) {
     'dismiss-patch-notes': () => { state.settings.seenVersion = state.version.replace(/-dev$/, ''); },
     'install-stream-deck-plugin': () => true,
     'dismiss-stream-deck-plugin': () => { state.streamDeck = { ...state.streamDeck, offer: null }; },
+    'folder-tidy-offer': () => state.tidyOffer ?? 0,
+    'dismiss-folder-tidy': () => { state.tidyOffer = 0; },
     thumbnail: (file) => (file.endsWith('.png') ? { url: state.assets.thumbnail, duration: 0 } : { url: state.assets.thumbnail, duration: 6 }),
     'preview-strip': () => ({ url: state.assets.strip, frames: 8 }),
     'find-overlaps': () => state.overlaps ?? [],

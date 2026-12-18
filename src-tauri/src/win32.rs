@@ -67,6 +67,10 @@ const NOT_GAMES: &[&str] = &[
     "discord", "discordptb", "discordcanary", "slack", "ms-teams", "teams", "zoom", "whatsapp", "telegram",
     "spotify", "steam", "steamwebhelper", "epicgameslauncher", "battle.net", "eadesktop", "upc", "galaxyclient",
     "obs64",
+    // Assistants and screenshot tools, whose capture overlays cover the whole screen.
+    "chatgpt", "claude", "copilot", "greenshot", "sharex", "snippingtool", "screenclippinghost", "lightshot",
+    "flameshot", "picpick", "snagit32", "snagiteditor", "powertoys.screenruler", "powertoys.colorpickerui",
+    "powertoys.powerocr", "powertoys.peek.ui", "powertoys.powerlauncher",
     "applicationframehost", "searchhost", "lockapp", "shellexperiencehost", "startmenuexperiencehost", "textinputhost",
 ];
 
@@ -364,6 +368,12 @@ fn blocked_by_elevation(pid: u32) -> bool {
         let _ = CloseHandle(handle);
         elevated != Some(false)
     }
+}
+
+/// Whether a program file, such as discord.exe, is one that never counts as a game unless it's added.
+pub fn is_not_game(exe: &str) -> bool {
+    let exe = exe.trim().to_lowercase();
+    NOT_GAMES.contains(&exe.strip_suffix(".exe").unwrap_or(&exe))
 }
 
 /// Whether a foreground window is a game to capture. Something you added always is, even in a browser's
@@ -1008,6 +1018,62 @@ pub fn key_held(code: i32) -> bool {
     unsafe { windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(code) as u16 & 0x8000 != 0 }
 }
 
+static SESSION_ENDING: AtomicBool = AtomicBool::new(false);
+static ON_SESSION_END: std::sync::OnceLock<Box<dyn Fn() + Send + Sync>> = std::sync::OnceLock::new();
+
+/// Whether Windows is shutting down, restarting or signing out. It ends the capture engine with the session, which
+/// would otherwise look like a crash to restart from.
+pub fn session_ending() -> bool {
+    SESSION_ENDING.load(Ordering::SeqCst)
+}
+
+/// Calls `stop` when Windows shuts down, restarts or signs out, before it closes Afterclip, so the capture engine can
+/// finish a recording and close its files. While it does, Windows lists Afterclip as saving a recording. Only
+/// top-level windows hear this, so it's a hidden one of its own.
+pub fn watch_session_end(stop: impl Fn() + Send + Sync + 'static) {
+    if ON_SESSION_END.set(Box::new(stop)).is_err() {
+        return;
+    }
+    thread::spawn(|| unsafe {
+        let Ok(module) = GetModuleHandleW(None) else { return };
+        let instance = HINSTANCE(module.0);
+        let class = windows::core::w!("AfterclipSessionEnd");
+        RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(session_proc), hInstance: instance, lpszClassName: class, ..Default::default() });
+        let Ok(_hwnd) = CreateWindowExW(WS_EX_TOOLWINDOW, class, windows::core::w!("Afterclip"), WS_POPUP, 0, 0, 0, 0, None, None, Some(instance), None) else { return };
+        let mut msg = MSG::default();
+        while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+            DispatchMessageW(&msg);
+        }
+    });
+}
+
+unsafe extern "system" fn session_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    use windows::Win32::System::Shutdown::{ShutdownBlockReasonCreate, ShutdownBlockReasonDestroy};
+    use windows::Win32::UI::WindowsAndMessaging::{WM_ENDSESSION, WM_QUERYENDSESSION};
+    match msg {
+        // Never refuses: it only notes that the session is ending, so a closing engine isn't restarted.
+        WM_QUERYENDSESSION => {
+            SESSION_ENDING.store(true, Ordering::SeqCst);
+            LRESULT(1)
+        }
+        WM_ENDSESSION if wparam.0 != 0 => {
+            SESSION_ENDING.store(true, Ordering::SeqCst);
+            let _ = ShutdownBlockReasonCreate(hwnd, windows::core::w!("Saving your recording"));
+            if let Some(stop) = ON_SESSION_END.get() {
+                stop();
+            }
+            let _ = ShutdownBlockReasonDestroy(hwnd);
+            LRESULT(0)
+        }
+        // Something else refused, so the session carries on.
+        WM_ENDSESSION => {
+            SESSION_ENDING.store(false, Ordering::SeqCst);
+            LRESULT(0)
+        }
+        _ => DefWindowProcW(hwnd, msg, wparam, lparam),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1040,6 +1106,9 @@ mod tests {
         assert!(counts_as_game(true, "chrome", true), "unless you added it");
         assert!(!counts_as_game(true, "discord", false), "Discord filling the screen");
         assert!(!counts_as_game(true, "spotify", false), "a music player filling the screen");
+        assert!(!counts_as_game(true, "greenshot", false), "a screenshot tool's capture overlay");
+        assert!(!counts_as_game(true, "chatgpt", false), "an assistant app filling the screen");
+        assert!(is_not_game("Greenshot.exe") && is_not_game("chatgpt.exe") && !is_not_game("vodka.exe"));
     }
 
     #[test]

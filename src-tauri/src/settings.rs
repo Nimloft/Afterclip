@@ -238,6 +238,9 @@ pub struct Settings {
     /// The bundled Stream Deck plugin version whose install offer was answered, so it isn't offered again
     /// until a newer plugin ships.
     pub stream_deck_offer_seen: String,
+    /// The version whose offer to move files into their current group folders was answered, so it shows once
+    /// after an update at most.
+    pub tidy_offer_seen: String,
     /// Lets a controller run the actions below, each with View, Create or Minus held.
     pub controller_enabled: bool,
     /// The second button for each action, by position, as controller::button reads it. Empty is off.
@@ -423,6 +426,7 @@ impl Settings {
             skipped_update: String::new(),
             seen_version: String::new(),
             stream_deck_offer_seen: String::new(),
+            tidy_offer_seen: String::new(),
             controller_enabled: false,
             controller_clip: "r3".into(),
             controller_record: String::new(),
@@ -874,6 +878,7 @@ impl Settings {
         settings.skipped_update = self.skipped_update.clone();
         settings.seen_version = self.seen_version.clone();
         settings.stream_deck_offer_seen = self.stream_deck_offer_seen.clone();
+        settings.tidy_offer_seen = self.tidy_offer_seen.clone();
         settings.test_pattern = self.test_pattern;
         // Counting this PC is its own choice, never something a file from another PC decides.
         settings.usage_ping = self.usage_ping;

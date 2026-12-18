@@ -103,7 +103,7 @@ pub(crate) fn source_group(settings: &Settings, library: &LibraryData, source: &
 
 /// Remembers a window title a game's program showed, so grouping by program can put its clips together.
 pub(crate) fn learn_program(core: &Core, exe: &str, title: &str) {
-    let Ok(title) = clean_file_stem(engine::without_frame_rate(title)) else { return; };
+    let Ok(title) = clean_file_stem(engine::without_readouts(title)) else { return; };
     let label = engine::game_label(&title);
     let mut library = core.library.lock().unwrap();
     if !library.learn_program(exe, &label) {

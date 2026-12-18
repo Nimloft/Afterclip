@@ -1847,6 +1847,7 @@ fn apply_settings(core: &Shared, change: impl FnOnce(&Settings) -> Result<Settin
     clean.clean_mic = current.clean_mic;
     clean.seen_version = current.seen_version.clone();
     clean.stream_deck_offer_seen = current.stream_deck_offer_seen.clone();
+    clean.tidy_offer_seen = current.tidy_offer_seen.clone();
     let effective = core.effective(&clean);
     let restart = core.engine.current_settings().needs_engine_restart(&effective);
     if restart && core.engine.status().privacy_paused {
@@ -1948,6 +1949,31 @@ fn close_panel(core: tauri::State<Shared>) {
         }
     } else {
         core.app.exit(0);
+    }
+}
+
+/// Programs learned before 1.9.4 could be named with key hints or a build tag, or be a screenshot tool or an engine
+/// editor. This names them the way they'd be learned now. A name someone gave a renamed group follows it.
+fn tidy_learned_programs(library_file: &Path, settings_file: &Path, settings: &mut Settings) {
+    let mut library = LibraryData::load(library_file);
+    if library.programs.is_empty() {
+        return;
+    }
+    let before = library.programs.clone();
+    let added: Vec<String> = settings.game_profiles.iter().map(|profile| profile.exe.to_lowercase()).collect();
+    let renamed = library.tidy_programs(engine::game_label, |exe| win32::is_not_game(exe) && !added.iter().any(|a| a == exe));
+    if library.programs == before {
+        return;
+    }
+    let _ = library.save(library_file);
+    let mut names_changed = false;
+    for (old, new) in renamed {
+        if let Some(given) = settings.source_names.get(&old.to_lowercase()).cloned() {
+            names_changed |= settings.source_names.insert(new.to_lowercase(), given.clone()) != Some(given);
+        }
+    }
+    if names_changed {
+        let _ = settings.save(settings_file);
     }
 }
 
@@ -2354,7 +2380,7 @@ fn main() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
-            state, estimate, installed_memory_mb, clip, share_clip, toggle_record, toggle_privacy, toggle_mic, toggle_clean_mic, add_marker, screenshot, set_volume, set_meters, levels, loud_level, stats, close_panel, open, reveal, start_drag, trash, restore, dismiss_session, set_favourite, set_tags, rename_clip, clip_tracks, check_update, install_update, skip_update, dismiss_patch_notes, install_stream_deck_plugin, dismiss_stream_deck_plugin, media::thumbnail, media::preview_strip, media::find_overlaps, media::keep_overlap, media::clip_loudness, pick_folder, save_diagnostics, new_api_key, export_settings,
+            state, estimate, installed_memory_mb, clip, share_clip, toggle_record, toggle_privacy, toggle_mic, toggle_clean_mic, add_marker, screenshot, set_volume, set_meters, levels, loud_level, stats, close_panel, open, reveal, start_drag, trash, restore, dismiss_session, set_favourite, set_tags, rename_clip, clip_tracks, check_update, install_update, skip_update, dismiss_patch_notes, install_stream_deck_plugin, dismiss_stream_deck_plugin, media::thumbnail, media::preview_strip, media::find_overlaps, media_organize::folder_tidy_offer, media_organize::dismiss_folder_tidy, media::keep_overlap, media::clip_loudness, pick_folder, save_diagnostics, new_api_key, export_settings,
             activity::capture_incidents, activity::session_history,
             recording_recovery::interrupted_recordings, recording_recovery::recover_recording, recording_recovery::dismiss_interrupted_recording,
  import_settings, running_apps, pick_game, audio_choices, camera_choices, card_choices, card_preview, card_modes, display_info,
@@ -2409,7 +2435,9 @@ fn main() {
             // Patch notes are for people who updated, not for a fresh install.
             if first_start {
                 settings.seen_version = release_version(&app.package_info().version.to_string());
+                settings.tidy_offer_seen = settings.seen_version.clone();
             }
+            tidy_learned_programs(&user_data.join("library.json"), &settings_file, &mut settings);
             let open_at_start = !settings.start_minimized;
             win32::set_toast_corner(&settings.toast_corner);
             let shared_settings = Arc::new(Mutex::new(settings.clone()));
@@ -2615,6 +2643,15 @@ fn main() {
             start_services(&core);
             updater::start(Arc::clone(&core));
             usage::start(Arc::clone(&core));
+            // Windows ends the capture engine with the session, so it's stopped first: a recording is finished
+            // instead of cut off, and the closing engine isn't taken for a crash.
+            let ending_core = Arc::downgrade(&core);
+            win32::watch_session_end(move || {
+                if let Some(core) = ending_core.upgrade() {
+                    core.log_ui("Windows is ending the session, so capture stopped");
+                    core.engine.stop();
+                }
+            });
             let watcher = Arc::clone(&core);
             thread::spawn(move || watch_games(watcher));
             let tools = Arc::clone(&core);
