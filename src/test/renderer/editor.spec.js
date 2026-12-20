@@ -28,6 +28,16 @@ test('#editor-prev and #editor-next page through a long list', async ({ open }) 
   await expect(page.locator('#editor-range')).toHaveText('1–40 of 50');
 });
 
+test('Moment Pin seeks to the press and disappears on an unpinned clip', async ({ open }) => {
+  const page = await openWith(open, [clips[0].file], { momentPins: { [clips[0].file]: 4.5 } });
+  await loaded(page);
+  await expect(page.locator('#moment-pin')).toHaveCSS('left', /px/);
+  await page.click('#moment-pin');
+  await expect.poll(() => page.locator('#video').evaluate((v) => v.currentTime)).toBeCloseTo(4.5);
+  await page.locator('#library .lib-item').nth(1).click();
+  await expect(page.locator('#moment-pin')).toBeHidden();
+});
+
 test('clicking a clip in the list adds it to the timeline', async ({ open }) => {
   const page = await openWith(open, []);
   await page.locator('#library .lib-item').nth(1).click();

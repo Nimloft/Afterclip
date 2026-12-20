@@ -3,6 +3,14 @@
 Afterclip shows the section for its own version after an update, and the release script puts it in the
 update itself. Each version starts with `## ` and its number. Lines that start with `- ` show as a list.
 
+## 1.10.0
+
+- Moment Pin marks when you pressed save on new clips. Click the gold pin above the editor’s trim bar to jump there. If you keep recording after you save, the pin shows where the extra footage starts.
+- Smart Collections in View all remember your tab, search, game, tag, favourites and sort order. Choose Save filters to add a rolling date range or video length and give the collection a name. New matches appear automatically. Deleting a collection keeps every file.
+- Audio Ducking in Settings > Audio lowers captured game and desktop sound by 9 dB when your microphone picks up your voice. It works with microphones marked Mute key and affects separate tracks too. It’s off by default.
+- Nimloft now publishes Afterclip. You’ll see the name in Windows Installed apps and the Stream Deck plugin. Updates come from Nimloft/Afterclip on GitHub.
+- The Stream Deck plugin now uses com.nimloft.afterclip. If you used plugin 0.13 or earlier, add your keys again from the new Afterclip category before removing the old plugin.
+
 ## 1.9.4
 
 - Capture method, a new choice for each game in Settings > Games: Automatic hooks the game as before, Window capture records just its window through Windows with no game hook, and Monitor capture records its whole monitor. It applies straight away, without restarting capture. A game with Capture privacy on always uses the hook, and while any game has it on, a game set to Monitor capture is hooked instead, since Capture privacy turns monitor capture off.

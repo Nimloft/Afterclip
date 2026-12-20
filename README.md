@@ -7,7 +7,7 @@
 <p align="center"><strong>Save the moment after it happens.</strong><br>
 A lightweight game clipper for Windows, with hotkeys, Stream Deck keys and full-session recording.</p>
 
-<p align="center"><a href="https://afterclip.app"><strong>afterclip.app</strong></a> · <a href="https://discord.gg/8rfA8De3Ag"><strong>Join the Discord</strong></a></p>
+<p align="center"><a href="https://afterclip.app"><strong>afterclip.app</strong></a> · <a href="https://discord.gg/9C76hdZ5qu"><strong>Join the Discord</strong></a></p>
 
 <p align="center">
   <img src="docs/screenshots/home.png" width="32%" alt="The panel, with the buffer and recent clips">
@@ -89,6 +89,8 @@ Open a saved recording in **Edit and share**, then choose **Marker highlights**.
 
 ### Audio that stays separate
 
+**Audio Ducking** in **Settings > Audio** lowers captured desktop and game audio by 9 dB when a recorded microphone marked **Mute key** crosses the voice threshold. It holds the lower level briefly between words and fades back up. Loud background sounds can also trigger it. Muted microphones do not trigger it. The change applies to the mix and separate game and desktop tracks, leaving your headphones and individual app sources alone. Turning it on or off restarts capture.
+
 - **Game audio** starts when Afterclip detects a game and stops when it closes. It follows the game to whichever device or mixer channel it plays through, including Voicemeeter and Sleekmeeter.
 - **Any source** can be an output, an input, or a single app such as Discord.
 - **Separate tracks:** put each source in the main mix, on its own track (up to 5), or both. Own tracks survive trimming and merging, and are named after their sources, such as Discord, so video editors show the names instead of Track 2.
@@ -109,6 +111,8 @@ Choose **Edit and share** from a clip's menu to pick a range, choose recorded au
 Clips this good are big, so **Compress** re-encodes a smaller H.264 copy, using your GPU where it can, with the main audio mix. It aims for 100 MB at up to 1080p and 60 FPS. A clip too long to look good at that size (over about 3 minutes) keeps its 1080p60 and goes over, and Afterclip tells you the size it reached. Your original stays as it is.
 
 ### A library that stays tidy
+
+**Smart Collections** in **View all** save a live filter on this PC. Choose a tab, search, game, tag, star or sort order, then choose **Save filters**. Add a rolling date range or video length, name the collection and save. Choose it again to see all current matches, or use **Make a reel** with those filters. The first length search can take longer because Afterclip reads and caches video lengths. Offline files are excluded from length searches. **Edit rules** lets you rename, update or delete a collection without changing the files.
 
 Open **View all**, choose **Screenshots**, and type text visible in a screenshot. Afterclip reads screenshot text locally with the bundled English recognition model and caches it for later searches. Bulk indexing waits until you finish a PC game or a full recording, and the recognition worker closes after 30 seconds of inactivity.
 
@@ -148,6 +152,8 @@ If a game keeps switching from game capture to monitor capture, three times in 2
 
 ### A lossless editor
 
+**Moment Pin** marks the save press on newly captured clips. Click the gold marker above the trim bar to seek to it. With **Keep recording after you save** turned off, the pin is usually at the end. On a longer clip made by pressing twice, it marks the second press. Pins stay in your library when you rename a clip and are left out of exported video.
+
 Trim with drag handles, reorder clips, and merge them into one video. The trim bar shows how loud each part of the clip is, and **Loudest moment** jumps to the loudest part. The default export copies the video from a nearby keyframe and keeps separate audio tracks. Turn on **Precise trim** in the editor or **Edit and share** to enter exact cut times. Eligible H.264 trims, including clips with B-frames, copy the middle and encode only the boundary video and audio. Other precise trims use a full encode. Both modes preserve the original files.
 
 Use **Save draft** and **Load draft** to come back to an edit later. The editor saves one timeline with its order, trim points and track volumes. **Edit and share** saves a draft per clip, including its trim, crop, pinned regions and privacy edits.
@@ -183,7 +189,7 @@ Download the installer from [afterclip.app](https://afterclip.app) or the [lates
 
 For Stream Deck keys, Afterclip finds the Stream Deck app and offers to install its plugin, which the installer includes. It's also in **Settings > Controls > Stream Deck**, or download the `.streamDeckPlugin` file from the same release and double-click it.
 
-**Upgrading from plugin 0.13 or older:** plugin 0.14 is published by Nimloft, so its UUID moved from `com.afterclip.clips` to `com.nimloft.afterclip`, and every action with it, such as `com.nimloft.afterclip.record`. Stream Deck treats it as a new plugin, so keys and dials placed with the old one show as missing: drag the Afterclip actions onto them again. When Afterclip installs the new plugin it deletes the old `com.afterclip.clips.sdPlugin` folder from `%APPDATA%\Elgato\StreamDeck\Plugins`, so the actions don't appear twice; restart Stream Deck to drop the old ones from its list. If you install the file by hand, quit Stream Deck and delete that folder yourself.
+**Upgrading from plugin 0.13 or older:** the plugin now follows the app version with a fourth number for Stream Deck (1.10.0.0 for Afterclip 1.10.0). It is published by Nimloft, so its UUID moved from `com.afterclip.clips` to `com.nimloft.afterclip`, and every action with it, such as `com.nimloft.afterclip.record`. Stream Deck treats it as a new plugin, so keys and dials placed with the old one show as missing: drag the Afterclip actions onto them again. When Afterclip installs the new plugin it deletes the old `com.afterclip.clips.sdPlugin` folder from `%APPDATA%\Elgato\StreamDeck\Plugins`, so the actions don't appear twice; restart Stream Deck to drop the old ones from its list. If you install the file by hand, quit Stream Deck and delete that folder yourself.
 
 **Two PCs:** the Stream Deck can control Afterclip on another PC, such as your gaming PC from your streaming PC. On the PC that runs Afterclip, turn on **Allow a Stream Deck on another PC** in **Settings > Controls**, and copy the address it shows. On the PC with the Stream Deck, install the plugin, open any Afterclip key's settings, paste the address into **Address**, and press **Connect**. All the keys then control that PC. Install Afterclip on the PC that runs the game, because it records the game where it runs. To record another PC or a console from this one instead, use a capture card.
 
@@ -379,7 +385,7 @@ Set `AFTERCLIP_APP_EXE` to test a specific `afterclip.exe`.
 
 ## Community
 
-Questions, ideas or clips to show off? Join the [Afterclip Discord](https://discord.gg/8rfA8De3Ag). To report a bug, open a [GitHub issue](https://github.com/Nimloft/Afterclip/issues) and attach the zip from **Save diagnostics**.
+Questions, ideas or clips to show off? Join the [Nimloft Discord](https://discord.gg/9C76hdZ5qu). To report a bug, open a [GitHub issue](https://github.com/Nimloft/Afterclip/issues) and attach the zip from **Save diagnostics**.
 
 ## Licence
 

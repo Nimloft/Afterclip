@@ -322,6 +322,8 @@ kbd { padding: 1px 6px; border-radius: 5px; background: var(--surface-2); font: 
 .trim-kept { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent-2) 26%, transparent); border-top: 2px solid var(--accent-2); border-bottom: 2px solid var(--accent-2); }
 .trim-handle { position: absolute; top: 0; bottom: 0; width: 12px; margin-left: -6px; padding: 0; background: var(--accent-2); border-radius: 6px; cursor: ew-resize; touch-action: none; }
 .trim-play { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: #fff; border-radius: 2px; pointer-events: none; }
+#moment-pin { position: absolute; top: -12px; z-index: 1; width: 18px; height: 16px; padding: 0; margin-left: -9px; background: #ffc661; clip-path: polygon(0 0,100% 0,100% 50%,50% 100%,0 50%); }
+#moment-pin:hover, #moment-pin:focus-visible { background: white; }
 .timeline { padding: 10px 14px 14px; border-top: 1px solid var(--line); min-width: 0; }
 .timeline-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .page-controls { justify-content: space-between; gap: 8px; margin: 8px 0; }

@@ -37,7 +37,7 @@ const FIELDS = [
   ['video', 'cameraEnabled'], ['video', 'isolatedWebcam'], ['video', 'pauseableRecording'],
   ['video', 'cameraDevice', 'cameraDevice', String, { settings: { cameraEnabled: true, cameraDevice: 'saved-camera' } }],
   ['video', 'cameraCorner', 'cameraCorner', String, camera], ['video', 'cameraSize', 'cameraSize', NUMBER, camera],
-  ['audio', 'gameAudio'], ['audio', 'gameAudioOwnTrack'], ['audio', 'pushToTalk'],
+  ['audio', 'gameAudio'], ['audio', 'gameAudioOwnTrack'], ['audio', 'audioDucking'], ['audio', 'pushToTalk'],
   ['controls', 'starClipSeconds', 'starClipSeconds', NUMBER], ['controls', 'markerClipSeconds', 'markerClipSeconds', NUMBER],
   ['controls', 'autoClip'], ['controls', 'autoClipSource', 'autoClipSource', String, { settings: { autoClip: true } }],
   ['controls', 'autoClipLevelDb', 'autoClipLevelDb', NUMBER, { settings: { autoClip: true } }],

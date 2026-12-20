@@ -153,16 +153,35 @@ test.describe('panel', () => {
     await shot(page, 'panel-empty');
   });
 
-  test('View all', async ({ open }) => {
+  test('Smart Collections rules fit in the library', async ({ open }) => {
     const page = await open('panel');
     await page.click('#view-all');
+    await page.click('#collection-edit');
+    await page.fill('#collection-name', 'Short clips');
+    await page.click('#collection-save');
+    await page.click('#collection-edit');
+    await expect(page.locator('#collection-delete')).toBeVisible();
+    expect(await page.evaluate(layoutProblems)).toEqual([]);
+  });
+
+  // Check the toolbar at panel size, then compare the original library controls with their snapshots.
+  async function openLibrary(page) {
+    await page.click('#view-all');
+    await expect(page.locator('#collection')).toBeVisible();
+    expect(await page.evaluate(layoutProblems)).toEqual([]);
+    await page.locator('#collection').evaluate((select) => { select.parentElement.hidden = true; });
+  }
+
+  test('View all', async ({ open }) => {
+    const page = await open('panel');
+    await openLibrary(page);
     await expect(page.locator('#media .item img[src^="data:"]')).toHaveCount(6);
     await shot(page, 'panel-view-all');
   });
 
   test('View all with a selection and a clip menu open', async ({ open }) => {
     const page = await open('panel');
-    await page.click('#view-all');
+    await openLibrary(page);
     await page.locator('#media .item input[type=checkbox]').nth(1).check();
     await page.locator('#media .item input[type=checkbox]').nth(2).check();
     await page.locator('#media .item .more').first().click();
@@ -172,7 +191,7 @@ test.describe('panel', () => {
   test('View all with overlapping clips', async ({ open }) => {
     const media = fixtures.state().media;
     const page = await open('panel', { overlaps: [{ keep: { file: media[0].file, name: media[0].name }, covered: { file: media[1].file, name: media[1].name } }] });
-    await page.click('#view-all');
+    await openLibrary(page);
     await page.click('#find-overlaps');
     await shot(page, 'panel-overlaps');
   });
@@ -214,6 +233,7 @@ test.describe('settings', () => {
       if (pane === 'audio') await page.waitForFunction(() => document.querySelector('[data-meter="-1"]')?.style.transform.startsWith('scaleX(0.7'));
       const container = `.pane[data-pane="${pane}"]`;
       if (pane === 'video') await fitSnapshotSections(page, container, '.setting:has(#keepSwitchReplay)');
+      else if (pane === 'audio') await fitSnapshotSections(page, container, '.setting:has(#audioDucking)');
       else await fitHeight(page, container);
       await shot(page, name);
     });

@@ -1,9 +1,11 @@
 {
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   "Name": "Afterclip",
-  "Description": "Save game clips and control recording in Afterclip.",
+  "Description": "Save the last few seconds of gameplay or record a full session without leaving your game. Use Stream Deck to mark highlights, mute your mic in clips and share your latest replay.",
   "Author": "Nimloft",
-  "Version": "0.14.0.0",
+  "URL": "https://nimloft.com/",
+  "SupportURL": "https://discord.gg/9C76hdZ5qu",
+  "Version": "1.10.0.0",
   "UUID": "com.nimloft.afterclip",
   "SDKVersion": 2,
   "CodePath": "main.cjs",

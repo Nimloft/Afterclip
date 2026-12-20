@@ -42,7 +42,7 @@ async function readSegment(file) {
   const details = await infoFor(file);
   if (!details || !(details.duration > 0)) return null;
   const name = file.split(/[\\/]/).pop();
-  return { id: nextId++, file, name, url: details.url, duration: details.duration, start: 0, end: details.duration };
+  return { id: nextId++, file, name, url: details.url, momentPin: details.momentPin, duration: details.duration, start: 0, end: details.duration };
 }
 
 async function addClip(file) {
@@ -242,8 +242,22 @@ $('loudest').onclick = async () => {
   renderPlayhead();
 };
 
+$('moment-pin').onclick = (event) => {
+  event.stopPropagation();
+  const s = current();
+  if (!Number.isFinite(s?.momentPin)) return;
+  video.pause();
+  video.currentTime = Math.min(s.momentPin, Math.max(0, s.duration - 0.001));
+};
+
 function renderTrim() {
   const s = current();
+  const pin = $('moment-pin');
+  pin.hidden = !Number.isFinite(s?.momentPin);
+  if (!pin.hidden) {
+    pin.style.left = `${100 * s.momentPin / s.duration}%`;
+    pin.title = `Moment Pin · ${clock(s.momentPin, true)} · Jump to the clip press`;
+  }
   if (!s) return;
   $('exact-start').value = Number(s.start.toFixed(3));
   $('exact-end').value = Number(s.end.toFixed(3));

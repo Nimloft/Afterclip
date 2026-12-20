@@ -4,6 +4,37 @@ const { test, expect, waitForCall, callsTo, resetCalls, fixtures } = require('./
 
 const item = (page, title, n = 0) => page.locator('#media .item').filter({ has: page.locator('.item-title', { hasText: title }) }).nth(n);
 
+test('Smart Collections persist rolling filters, include new matches and leave files alone on deletion', async ({ open }) => {
+  const media = fixtures.state().media;
+  media[1].duration = 45;
+  const page = await open('panel', { media });
+  await page.click('#view-all');
+  await page.selectOption('#library-game', 'Skyline Drift');
+  await page.click('#collection-edit');
+  await page.selectOption('#collection-age', '1');
+  await page.selectOption('#collection-length', '0,15');
+  await page.fill('#collection-name', 'Short drifts');
+  await page.click('#collection-save');
+  await expect(page.locator('#media .item')).toHaveCount(1);
+  await page.reload();
+  await page.click('#view-all');
+  await page.selectOption('#collection', 'Short drifts');
+  await expect(page.locator('#library-game')).toHaveValue('Skyline Drift');
+  await expect(page.locator('#media .item')).toHaveCount(1);
+  expect((await callsTo(page, 'media-page')).at(-1)).toMatchObject({ maxSeconds: 15, session: [fixtures.NOW - 86400000, fixtures.NOW] });
+  await page.evaluate(() => {
+    const files = window.__mock.state.media;
+    files.push({ ...files[0], file: 'new.mp4', name: 'new.mp4', game: 'Skyline Drift' });
+  });
+  await page.click('#collection-clear');
+  await page.selectOption('#collection', 'Short drifts');
+  await expect(page.locator('#media .item')).toHaveCount(2);
+  await page.click('#collection-edit');
+  await page.click('#collection-delete');
+  await expect(page.locator('#collection option')).toHaveCount(1);
+  await expect(page.locator('#media .item')).toHaveCount(7);
+});
+
 test('a library group can be renamed without renaming its clips', async ({ open }) => {
   const page = await open('panel');
   await page.click('#view-all');

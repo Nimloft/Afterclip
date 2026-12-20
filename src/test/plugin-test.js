@@ -30,6 +30,8 @@ const svgOf = (message) => decodeURIComponent(message.payload.image);
 
 async function main() {
   const manifest = JSON.parse(fs.readFileSync(path.join(pluginDir, 'manifest.json'), 'utf8'));
+  const appVersion = require('../../package.json').version.split(/[-+]/, 1)[0];
+  check('plugin matches the app version', manifest.Version === `${appVersion}.0`, manifest.Version);
   const names = manifest.Actions.map((a) => a.Name);
   for (const wanted of ['Save Last 15 Sec', 'Save Last 30 Sec', 'Save Last 1 Min', 'Save Last 2 Min', 'Save Last 3 Min', 'Save Last 5 Min', 'Save Last 10 Min', 'Save Last 15 Min', 'Save Last 20 Min', 'Save Last 30 Min', 'Save Full Buffer', 'Record', 'Mute Mic In Clips', 'Clean Mic', 'Add Marker', 'Save Custom Length', 'Open Afterclip', 'Open Clips Folder', 'Edit Last Clip', 'Copy Last Clip', 'Take Screenshot', 'Compress Last Clip', 'Send Last Clip to Discord', 'Mic Volume', 'Clip Length Dial', 'Vertical Copy of Last Clip', 'Star Last Clip', 'Save and Star', 'Show Your Webcam', 'Hold to Talk']) check(`has ${wanted} action`, names.includes(wanted));
   const dials = manifest.Actions.filter((a) => a.Controllers.includes('Encoder'));

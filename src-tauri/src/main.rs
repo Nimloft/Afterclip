@@ -163,6 +163,7 @@ struct Core {
 /// A file moved to the Recycle Bin, and its library details.
 struct DeletedMedia {
     path: PathBuf,
+    moment_pin: Option<f64>,
     favourite: bool,
     game: Option<String>,
     tags: Option<Vec<String>>,
@@ -375,6 +376,7 @@ impl Core {
         if self.paused.load(Ordering::SeqCst) {
             return Err(self.fail("clip", WAITING_FOR_GAME.into()));
         }
+        let pressed = (tag != Some(watchers::AUTO_TAG)).then(Instant::now);
         // Capture carries on for a moment first, so what happens just after the press is in the clip too.
         let after = self.settings.lock().unwrap().clip_after_seconds;
         let seconds = if after > 0 && self.engine.status().buffering {
@@ -385,20 +387,25 @@ impl Core {
         } else {
             seconds
         };
-        self.save_clip_now(seconds, star, tag, note)
+        self.save_clip_now(seconds, star, tag, note, pressed)
     }
 
-    fn save_clip_now(&self, seconds: i64, star: bool, tag: Option<&str>, note: &str) -> Result<ClipResult, String> {
+    fn save_clip_now(&self, seconds: i64, star: bool, tag: Option<&str>, note: &str, pressed: Option<Instant>) -> Result<ClipResult, String> {
         let camera = self.camera_place();
         // A concurrent clean-up must see the star before it can consider the new file.
         let storage_guard = star.then(|| self.storage_lock.lock().unwrap());
-        match self.engine.clip(seconds) {
-            Ok(result) => {
+        match self.engine.clip(seconds, pressed) {
+            Ok((result, pin)) => {
                 self.catalogue.lock().unwrap().file_changed(Path::new(&result.file));
-                self.remember_camera(Path::new(&result.file), camera);
-                if star || tag.is_some() {
+                if star || tag.is_some() || pin.is_some() || camera.is_some() {
                     let name = Path::new(&result.file).file_name().unwrap_or_default().to_string_lossy().into_owned();
                     let mut library = self.library.lock().unwrap();
+                    if let Some(place) = camera {
+                        library.cameras.insert(name.clone(), place);
+                    }
+                    if let Some(time) = pin {
+                        library.moment_pins.insert(name.clone(), time);
+                    }
                     if star {
                         library.favourites.insert(name.clone());
                     }
@@ -407,7 +414,12 @@ impl Core {
                         tags.push(tag.to_string());
                         library.set_tags(&name, &tags);
                     }
-                    library.save(&self.library_file).map_err(|message| self.fail("favourite", message))?;
+                    if let Err(message) = library.save(&self.library_file) {
+                        if star || tag.is_some() {
+                            return Err(self.fail("favourite", message));
+                        }
+                        self.log_ui(&format!("Clip saved but its metadata could not be written: {message}"));
+                    }
                 }
                 drop(storage_guard);
                 self.tone(&[880.0, 1320.0]);
@@ -1798,7 +1810,7 @@ fn switch_card(core: &Shared, replay: Option<i64>) -> Result<bool, String> {
             if !core.engine.status().buffering {
                 return Err("There is no replay buffer to save. Choose Switch only to change sources.".into());
             }
-            core.save_clip_now(seconds, false, None, "Replay saved")?;
+            core.save_clip_now(seconds, false, None, "Replay saved", None)?;
             saved = true;
         } else if current.keep_switch_replay && core.engine.status().buffering && !core.engine.status().privacy_paused {
             match switch_replay::SwitchReplay::capture(core) {

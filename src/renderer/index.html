@@ -160,6 +160,27 @@
     <button id="open-editor" class="tab-action" hidden>Open editor</button>
   </div>
   <div id="library-tools" class="library-tools" hidden>
+    <div class="row">
+      <select id="collection" aria-label="Smart Collections"><option value="">Smart Collections</option></select>
+      <button id="collection-edit" class="small" aria-expanded="false" aria-controls="collection-form">Save filters</button>
+      <button id="collection-clear" class="small">Clear filters</button>
+    </div>
+    <form id="collection-form" hidden>
+      <div class="row">
+        <select id="collection-age" aria-label="Saved within">
+          <option value="0">Any date</option><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option>
+        </select>
+        <select id="collection-length" aria-label="Video duration">
+          <option value="">Any length</option><option value="0,15">Up to 15 sec</option><option value="0,30">Up to 30 sec</option><option value="30,60">30–60 sec</option><option value="60,">1 min or longer</option><option value="300,">5 min or longer</option>
+        </select>
+      </div>
+      <p class="note">Save the current tab, search, filters and sort order. New matches appear automatically.</p>
+      <div class="row">
+        <input id="collection-name" placeholder="Collection name" aria-label="Collection name" required maxlength="50">
+        <button id="collection-save" class="small primary" type="submit">Save</button>
+        <button class="small" id="collection-delete" type="button" hidden>Delete collection</button>
+      </div>
+    </form>
     <input id="library-search" type="search" placeholder="Search clips" aria-label="Search clips">
     <div class="row">
       <select id="library-game" aria-label="Filter by game"></select>
@@ -552,6 +573,10 @@
       <div class="setting">
         <div class="setting-text"><div class="setting-name">Clean Mic</div><div class="setting-desc">Removes background noise and keyboard sound on sources ticked Mute key, in your clips only.</div></div>
         <input id="cleanMicSwitch" class="switch" type="checkbox" aria-label="Clean Mic">
+      </div>
+      <div class="setting">
+        <div class="setting-text"><div class="setting-name">Audio Ducking</div><div class="setting-desc">Lower game and desktop audio by 9 dB while you speak into a mic with Mute key ticked. Affects captured tracks, including separate tracks. Restarts capture.</div></div>
+        <input id="audioDucking" class="switch" type="checkbox" aria-label="Audio Ducking">
       </div>
       <div class="setting">
         <div class="setting-text"><div class="setting-name">Push to talk</div><div class="setting-desc">Your mic is only in clips while you hold the key below. It affects sources ticked Mute key, and only in Afterclip.</div></div>

@@ -584,6 +584,7 @@ impl Engine {
             "gameAudioOwnTrack": s.game_audio_own_track,
             "gameAudioVolume": s.game_audio_volume,
             "cleanMic": s.clean_mic,
+            "audioDucking": s.audio_ducking,
             "testPattern": s.test_pattern,
             "manualTarget": s.manual_target.as_ref().map(|target| json!({
                 "kind": target.kind, "id": target.id,
@@ -829,7 +830,7 @@ impl Engine {
     }
 
     /// Saves a clip of the last `seconds`. 0 keeps the whole buffer. Saves run one at a time.
-    pub fn clip(&self, seconds: i64) -> Result<ClipResult, String> {
+    pub fn clip(&self, seconds: i64, pressed: Option<Instant>) -> Result<(ClipResult, Option<f64>), String> {
         let _one_at_a_time = self.clip_lock.lock().unwrap();
         let generation = self.generation();
         if self.status().waiting_for_signal {
@@ -856,6 +857,8 @@ impl Engine {
         let ram_holds = privacy_since.unwrap_or_else(Instant::now).saturating_duration_since(ram_since).as_secs_f64().min(estimated_ram as f64);
         let disk_has_footage = if privacy_since.is_some() { !self.disk.lock().unwrap().finished.is_empty() } else { self.buffer_on_disk() };
         let from_disk = disk_has_footage && (seconds <= 0 || seconds as f64 > ram_holds - 1.0);
+        // Measure at the buffer snapshot, after any queued save, before muxing or probing the file.
+        let tail = pressed.filter(|_| privacy_since.is_none()).map(|at| at.elapsed().as_secs_f64());
         let saved_from_disk = from_disk && self.clip_from_disk(seconds, &file)?.is_some();
         if !saved_from_disk {
             let temporary = self.scratch_file("direct-replay.mp4")?;
@@ -865,12 +868,14 @@ impl Engine {
                 format!("Could not publish the replay: {error}")
             })?;
         }
-        Ok(ClipResult {
-            actual_seconds: self.duration(&file)?,
+        let actual_seconds = self.duration(&file)?;
+        let pin = tail.filter(|&t| t <= actual_seconds).map(|t| actual_seconds - t);
+        Ok((ClipResult {
+            actual_seconds,
             file: file.to_string_lossy().into_owned(),
             requested_seconds: seconds,
             generation: (self.generation() == generation).then_some(generation),
-        })
+        }, pin))
     }
 
     pub fn covers(&self, earlier: &Path, later: &Path) -> bool {

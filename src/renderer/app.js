@@ -487,6 +487,7 @@ const tagsOf = (m) => m.tags ?? [];
 function renderTagFilter(tags) {
   const select = $('library-tag');
   const chosen = select.value;
+  if ($('collection').value && chosen && !tags.includes(chosen)) tags.push(chosen);
   tags.sort((a, b) => a.localeCompare(b));
   select.replaceChildren(...[['', 'All tags'], ...tags.map((t) => [t, `#${t}`])].map(([value, label]) => new Option(label, value)));
   select.value = tags.includes(chosen) ? chosen : '';
@@ -497,6 +498,7 @@ function renderTagFilter(tags) {
 function renderGameFilter(games, preferredGroup) {
   const select = $('library-game');
   const chosen = preferredGroup ?? select.value;
+  if ($('collection').value && chosen && !games.some((g) => g.toLowerCase() === chosen.toLowerCase())) games.push(chosen);
   games.sort((a, b) => a.localeCompare(b));
   const options = [['', 'All games'], ...games.map((g) => [g, g])].map(([value, label]) => {
     const o = document.createElement('option');
@@ -526,6 +528,7 @@ function renderSession() {
 }
 
 function reviewSession() {
+  resetCollection();
   sessionFilter = lastSession;
   kind = 'clip';
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.kind === 'clip'));
@@ -563,11 +566,100 @@ function sessionChipText() {
   return `${name ? `${name} · ` : ''}${when} · ${clipCount(page.total)} ×`;
 }
 
+// Store the rules locally, never a list of matching files. The same query drives pages and reels.
+const collectionKey = 'afterclip.smartCollections.v1';
+let collections = [];
+try {
+  const saved = JSON.parse(localStorage.getItem(collectionKey) || '[]');
+  if (Array.isArray(saved)) collections = saved.filter((c) => c?.name && ['clip', 'recording', 'screenshot'].includes(c.kind));
+} catch { /* The library still works when WebView storage is unavailable. */ }
+
+function collectionEditor(open) {
+  $('collection-form').hidden = !open;
+  $('collection-edit').setAttribute('aria-expanded', String(open));
+  const filtered = $('collection-age').value !== '0' || $('collection-length').value;
+  $('collection-edit').textContent = open ? 'Done' : $('collection').value ? 'Edit rules' : filtered ? 'Filters on' : 'Save filters';
+  $('collection-delete').hidden = !$('collection').value;
+  $('collection-length').hidden = kind === 'screenshot';
+}
+
+function renderCollections(name = '') {
+  $('collection').replaceChildren(new Option('Smart Collections', ''), ...collections.map((c) => new Option(c.name, c.name)));
+  $('collection').value = name;
+  $('collection-name').value = name;
+  collectionEditor(false);
+}
+
+function resetCollection() {
+  $('collection-age').value = '0';
+  $('collection-length').value = '';
+  renderCollections();
+}
+
+function applyCollection(c = {}) {
+  resetCollection();
+  kind = c.kind ?? kind;
+  document.querySelectorAll('.tab').forEach((tab) => tab.classList.toggle('active', tab.dataset.kind === kind));
+  $('library-search').placeholder = kind === 'screenshot' ? 'Search names or text in screenshots' : 'Search clips';
+  $('library-search').value = c.search ?? '';
+  for (const key of ['game', 'tag']) {
+    const select = $('library-' + key);
+    if (c[key]) ensureOption(select, c[key], c[key]);
+    select.value = c[key] ?? '';
+  }
+  $('library-sort').value = c.sort ?? 'newest';
+  sessionFilter = c.sessionFilter ?? null;
+  favouritesOnly = !!c.favourites;
+  $('library-favourites').setAttribute('aria-pressed', String(favouritesOnly));
+  $('collection-age').value = c.age ?? '0';
+  $('collection-length').value = c.length ?? '';
+  $('rename-source-form').hidden = true;
+  renderCollections(c.name);
+  loadMedia(0);
+}
+
+function storeCollections(next) {
+  try { localStorage.setItem(collectionKey, JSON.stringify(next)); }
+  catch { showBanner('Could not save Smart Collections on this PC.', 'bad'); return false; }
+  collections = next;
+  return true;
+}
+
+renderCollections();
+$('collection').onchange = () => applyCollection(collections.find((c) => c.name === $('collection').value));
+$('collection-clear').onclick = () => applyCollection();
+$('collection-edit').onclick = () => {
+  collectionEditor($('collection-form').hidden);
+  if (!$('collection-form').hidden) $('collection-name').focus();
+};
+$('collection-age').onchange = $('collection-length').onchange = () => loadMedia(0);
+$('collection-form').onsubmit = (event) => {
+  event.preventDefault();
+  const name = $('collection-name').value.trim();
+  if (!name) return showBanner('Enter a collection name.', 'bad');
+  const others = collections.filter((c) => c.name !== $('collection').value);
+  if (others.some((c) => c.name.toLowerCase() === name.toLowerCase())) return showBanner('Choose a different collection name.', 'bad');
+  const { search, game, tag, sort } = mediaFilters();
+  const rule = { name, kind, search, game, tag, sort, favourites: favouritesOnly, sessionFilter,
+    age: $('collection-age').value, length: $('collection-length').value };
+  if (storeCollections([...others, rule])) renderCollections(name);
+};
+$('collection-delete').onclick = () => {
+  if (storeCollections(collections.filter((c) => c.name !== $('collection').value))) applyCollection();
+};
+
 function mediaFilters() {
   if (!libraryOpen) return { kind };
+  const days = Number($('collection-age').value);
+  const [min, max] = $('collection-length').value.split(',');
+  let session = sessionFilter ? [sessionFilter.startMs, sessionFilter.endMs] : null;
+  if (days) {
+    const now = Date.now();
+    session = [Math.max(session?.[0] ?? 0, now - days * 86400000), Math.min(session?.[1] ?? now, now)];
+  }
   return { kind, search: $('library-search').value, game: $('library-game').value, tag: $('library-tag').value,
     favourites: favouritesOnly, sort: $('library-sort').value,
-    session: sessionFilter ? [sessionFilter.startMs, sessionFilter.endMs] : null };
+    session, minSeconds: min ? Number(min) : null, maxSeconds: max ? Number(max) : null };
 }
 
 async function loadMedia(offset = page.offset, preferredGroup) {
@@ -1440,6 +1532,10 @@ async function pollStats() {
 
 function checkAudio() {
   const warnings = [];
+  if ($('audioDucking').checked && !settings.audioSources.some((s) => s.kind === 'input' &&
+    (s.muteWithKey ?? !/cable/i.test(s.label)) && (s.mix || s.ownTrack) && s.volume !== 0)) {
+    warnings.push('Audio Ducking needs a recorded microphone with Mute key ticked.');
+  }
   const silent = settings.audioSources.filter((s) => !s.mix && !s.ownTrack);
   if (silent.length) warnings.push(`${silent[0].label} won't be recorded, because it's in neither the main mix nor its own track.`);
   const own = settings.audioSources.filter((s) => s.ownTrack).length;
@@ -2113,7 +2209,7 @@ function fillForm() {
   $('game-level').replaceChildren(levelControl(-1, settings.gameAudioVolume, (v) => { settings.gameAudioVolume = v; }));
 }
 
-const SWITCHES = ['gameAudio', 'gameAudioOwnTrack', 'runAsAdmin', 'toastEnabled', 'beepEnabled', 'launchOnStartup', 'startMinimized', 'closeToTray', 'autoUpdate',
+const SWITCHES = ['gameAudio', 'gameAudioOwnTrack', 'audioDucking', 'runAsAdmin', 'toastEnabled', 'beepEnabled', 'launchOnStartup', 'startMinimized', 'closeToTray', 'autoUpdate',
   'bufferOnlyInGames', 'cameraEnabled', 'verticalFaceCam', 'pushToTalk', 'gameFolders', 'remoteStreamDeck', 'verticalMode', 'evenAudio', 'autoClip', 'keepTagged',
   'diskBuffer', 'freeMemoryInGames', 'hdrCapture', 'weeklyReel', 'captureCard', 'extendOnDoublePress', 'isolatedWebcam', 'pauseableRecording', 'recordingOnly', 'keepSwitchReplay'];
 const TYPING_DELAY_MS = 1000; // Long enough to finish typing, because a restart clears the buffer.
@@ -2342,6 +2438,7 @@ api.on('feedback', (f) => {
 document.addEventListener('click', closeMenus);
 document.querySelectorAll('.tab').forEach((tab) => {
   tab.onclick = () => {
+    resetCollection();
     kind = tab.dataset.kind;
     $('library-search').placeholder = kind === 'screenshot' ? 'Search names or text in screenshots' : 'Search clips';
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t === tab));
@@ -2498,6 +2595,7 @@ $('audio-preset-remove').onclick = () => {
 $('mic').onclick = () => api.invoke('toggle-mic').catch(() => undefined);
 $('clean-mic').onclick = () => api.invoke('toggle-clean-mic').catch(() => undefined);
 $('cleanMicSwitch').onchange = () => api.invoke('toggle-clean-mic').catch(() => renderStatus());
+$('audioDucking').onchange = () => { checkAudio(); scheduleSave(); };
 $('marker').onclick = () => api.invoke('add-marker').catch(() => undefined);
 $('screenshot').onclick = () => api.invoke('screenshot').catch(() => undefined);
 for (const id of ['recordSplit', 'gameAudio','gameAudioOwnTrack', 'encoder', 'toastEnabled', 'beepEnabled', 'startMinimized', 'closeToTray', 'launchOnStartup',

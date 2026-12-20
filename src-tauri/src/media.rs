@@ -31,6 +31,8 @@ pub struct MediaQuery {
     tag: String,
     favourites: bool,
     session: Option<[f64; 2]>,
+    min_seconds: Option<f64>,
+    max_seconds: Option<f64>,
     sort: String,
     offset: usize,
     limit: usize,
@@ -176,7 +178,8 @@ impl<'a> MediaView<'a> {
     }
 }
 
-fn query_media(mut media: Vec<MediaView<'_>>, query: MediaQuery, text: &std::collections::HashSet<String>) -> MediaPage {
+fn query_media(mut media: Vec<MediaView<'_>>, query: MediaQuery, text: &std::collections::HashSet<String>,
+    duration: impl Fn(&Path) -> Option<f64>) -> MediaPage {
     let missing_selection = if query.selected.is_empty() { Vec::new() } else {
         let mut missing: std::collections::HashSet<_> = query.selected.iter().map(String::as_str).collect();
         for item in &media { missing.remove(item.path.to_string_lossy().as_ref()); }
@@ -210,6 +213,10 @@ fn query_media(mut media: Vec<MediaView<'_>>, query: MediaQuery, text: &std::col
                 item.tags.iter().map(|tag| format!("#{tag}")).collect::<Vec<_>>().join(" "))
                 .to_lowercase().contains(&search))
     });
+    if query.min_seconds.is_some() || query.max_seconds.is_some() {
+        media.retain(|item| item.available && item.kind != "screenshot" && duration(item.path).is_some_and(|seconds|
+            query.min_seconds.is_none_or(|min| seconds >= min) && query.max_seconds.is_none_or(|max| seconds <= max)));
+    }
     let compare = |a: &MediaView<'_>, b: &MediaView<'_>| {
         let order = if query.newest_reel { b.mtime.total_cmp(&a.mtime) } else {
             match query.sort.as_str() {
@@ -249,7 +256,23 @@ pub fn media_page(core: tauri::State<Shared>, payload: MediaQuery) -> MediaPage 
     let text = if payload.kind == "screenshot" && !search.is_empty() {
         screenshot_ocr::matches(media.iter().filter(|item| item.kind == "screenshot").map(|item| (item.path, item.size, item.mtime)), &search)
     } else { Default::default() };
-    query_media(media, payload, &text)
+    if payload.min_seconds.is_some() || payload.max_seconds.is_some() {
+        // A first duration lookup can launch a probe. Don't hold up capture or library edits during it.
+        let snapshot: Vec<_> = media.iter().map(MediaView::materialize).collect();
+        drop(media);
+        drop(library);
+        drop(catalogue);
+        return query_media(media_views(&snapshot), payload, &text, |path| clip_seconds(&core, path));
+    }
+    query_media(media, payload, &text, |_| None)
+}
+
+fn media_views(media: &[Media]) -> Vec<MediaView<'_>> {
+    media.iter().map(|item| MediaView {
+        path: Path::new(&item.file), name: &item.name, size: item.size, mtime: item.mtime, kind: item.kind,
+        favourite: item.favourite, archived: item.archived, available: item.available,
+        game: item.game.clone(), tags: &item.tags,
+    }).collect()
 }
 
 #[cfg(test)]
@@ -257,12 +280,19 @@ mod query_tests {
     use super::*;
 
     fn query(media: Vec<Media>, settings: MediaQuery) -> MediaPage {
-        let views = media.iter().map(|item| MediaView {
-            path: Path::new(&item.file), name: &item.name, size: item.size, mtime: item.mtime, kind: item.kind,
-            favourite: item.favourite, archived: item.archived, available: item.available,
-            game: item.game.clone(), tags: &item.tags,
-        }).collect();
-        query_media(views, settings, &Default::default())
+        query_media(media_views(&media), settings, &Default::default(), |_| None)
+    }
+
+    #[test]
+    fn collection_duration_and_dates_filter_before_paging() {
+        let files = (0..100).map(clip).collect::<Vec<_>>();
+        let page = query_media(media_views(&files), MediaQuery {
+            session: Some([10.0, 60.0]), min_seconds: Some(5.0), max_seconds: Some(15.0), limit: 2,
+            ..Default::default()
+        }, &Default::default(), |path| files.iter().find(|f| Path::new(&f.file) == path).map(|f| f.mtime));
+        assert_eq!(page.total, 6);
+        assert_eq!(page.items[0].mtime, 15.0);
+        assert_eq!(page.items.len(), 2);
     }
 
     fn clip(index: usize) -> Media {
@@ -621,6 +651,7 @@ pub(crate) fn remove_media(core: &Core, path: &Path) -> Result<(), String> {
     let mut library = core.library.lock().unwrap();
     let remembered = DeletedMedia {
         path: path.to_path_buf(),
+        moment_pin: library.moment_pins.get(&name).copied(),
         favourite: library.favourites.contains(&name),
         game: library.games.get(&name).cloned(),
         tags: library.tags.get(&name).cloned(),
@@ -687,6 +718,9 @@ pub(crate) fn restore_media(core: &Core, files: &[String]) -> Result<usize, Stri
         }
         if let Some(tags) = &item.tags {
             library.tags.insert(name.clone(), tags.clone());
+        }
+        if let Some(pin) = item.moment_pin {
+            library.moment_pins.insert(name.clone(), pin);
         }
         if let Some(camera) = item.camera {
             library.cameras.insert(name, camera);
@@ -780,7 +814,8 @@ pub fn thumbnail(core: tauri::State<Shared>, payload: String) -> Option<Value> {
             .or(picture.then_some(0.0))
     };
     // The media tool writes thumbnails under a temporary name and renames them, so one that exists is whole.
-    let ready = |duration: f64| jpeg_url(&image).map(|url| json!({ "url": url, "duration": duration }));
+    let pin = core.library.lock().unwrap().moment_pins.get(&name).copied();
+    let ready = |duration: f64| jpeg_url(&image).map(|url| json!({ "url": url, "duration": duration, "momentPin": pin }));
     if image.exists() {
         if let Some(duration) = cached_duration() {
             return ready(duration);

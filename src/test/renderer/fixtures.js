@@ -28,7 +28,7 @@ function settings() {
     codec: 'h264', controllerClip: 'r3', controllerClipSeconds: 30, controllerEnabled: false, controllerMarker: '',
     controllerMic: '', controllerRecord: '', controllerScreenshot: '', deleteAfterDays: 0, discordWebhooks: [],
     diskBuffer: false, encoder: 'auto', encoderPreset: 'p3', evenAudio: true, extendOnDoublePress: true, fps: 60,
-    frameRate: '60', freeMemoryInGames: true, gameAudio: true, gameAudioOwnTrack: false, gameAudioVolume: 1,
+    frameRate: '60', freeMemoryInGames: true, gameAudio: true, gameAudioOwnTrack: false, gameAudioVolume: 1, audioDucking: false,
     gameFolders: false, groupBy: 'program',
     sourceNames: {},
     keepSwitchReplay: false,

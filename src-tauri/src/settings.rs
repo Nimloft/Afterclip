@@ -198,6 +198,8 @@ pub struct Settings {
     pub mic_hotkey: String,
     /// Noise suppression and a noise gate on the mic sources.
     pub clean_mic: bool,
+    #[serde(default)]
+    pub audio_ducking: bool,
     pub game_audio_volume: f64,
     /// Starts a new recording file after this long. 0 keeps one file.
     pub record_split_seconds: i64,
@@ -413,6 +415,7 @@ impl Settings {
             mic_muted: false,
             mic_hotkey: "Alt+Shift+M".into(),
             clean_mic: false,
+            audio_ducking: false,
             game_audio_volume: 1.0,
             record_split_seconds: 0,
             marker_hotkey: "Alt+Shift+K".into(),
@@ -862,6 +865,7 @@ impl Settings {
             || without_volume(&self.audio_sources) != without_volume(&other.audio_sources)
             || self.game_audio != other.game_audio
             || self.game_audio_own_track != other.game_audio_own_track
+            || self.audio_ducking != other.audio_ducking
             || self.test_pattern != other.test_pattern
             || self.manual_target != other.manual_target
             || self.isolated_webcam != other.isolated_webcam
@@ -1082,6 +1086,7 @@ mod tests {
     fn disk_buffer_and_hdr_restart_capture_but_the_others_dont() {
         let base = sample();
         assert!(base.needs_engine_restart(&Settings { disk_buffer: true, ..sample() }));
+        assert!(base.needs_engine_restart(&Settings { audio_ducking: true, ..sample() }));
         assert!(base.needs_engine_restart(&Settings { hdr_capture: true, ..sample() }));
         assert!(!base.needs_engine_restart(&Settings { free_memory_in_games: false, weekly_reel: true, weekly_reel_tag: "funny".into(), ..sample() }));
         let tidy = Settings { weekly_reel_tag: "  #Funny ".into(), ..sample() }.sanitized();

@@ -43,6 +43,8 @@ function installAfterclipMock(config) {
     if (q.game) items = items.filter((m) => gameOf(m) === q.game);
     if (q.tag) items = items.filter((m) => (m.tags ?? []).includes(q.tag));
     if (q.favourites) items = items.filter((m) => m.favourite);
+    if (q.minSeconds != null) items = items.filter((m) => (m.duration ?? 6) >= q.minSeconds);
+    if (q.maxSeconds != null) items = items.filter((m) => (m.duration ?? 6) <= q.maxSeconds);
     if (q.session) items = items.filter((m) => m.mtime >= q.session[0] && m.mtime <= q.session[1]);
     const sorts = { oldest: (a, b) => a.mtime - b.mtime, largest: (a, b) => b.size - a.size, name: (a, b) => a.name.localeCompare(b.name) };
     items = [...items].sort(sorts[q.sort] ?? ((a, b) => b.mtime - a.mtime));
@@ -137,7 +139,7 @@ function installAfterclipMock(config) {
     'folder-tidy-offer': () => state.tidyOffer ?? 0,
     'dismiss-capture-advice': () => { state.captureAdvice = null; },
     'dismiss-folder-tidy': () => { state.tidyOffer = 0; },
-    thumbnail: (file) => (file.endsWith('.png') ? { url: state.assets.thumbnail, duration: 0 } : { url: state.assets.thumbnail, duration: 6 }),
+    thumbnail: (file) => (file.endsWith('.png') ? { url: state.assets.thumbnail, duration: 0 } : { url: state.assets.thumbnail, duration: 6, momentPin: state.momentPins?.[file] }),
     'preview-strip': () => ({ url: state.assets.strip, frames: 8 }),
     'find-overlaps': () => state.overlaps ?? [],
     'keep-overlap': () => null,

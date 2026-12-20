@@ -111,7 +111,8 @@ mod tests {
     }
 
     #[test]
-    fn bundled_manifest_has_a_version() {
-        assert!(!bundled_version().is_empty());
+    fn bundled_manifest_matches_app_version() {
+        let version = env!("CARGO_PKG_VERSION").split(['-', '+']).next().unwrap();
+        assert_eq!(bundled_version(), format!("{version}.0"));
     }
 }

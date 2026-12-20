@@ -19,6 +19,9 @@ pub struct LibraryData {
     /// Where the webcam sat, as fractions of the picture: x, y, width, height.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub cameras: BTreeMap<String, [f64; 4]>,
+    /// Seconds from the start of the saved replay to the clip press.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub moment_pins: BTreeMap<String, f64>,
     /// Pairs of overlapping clips someone chose to keep both of, so they aren't suggested again.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub kept_overlaps: BTreeSet<String>,
@@ -72,6 +75,7 @@ impl LibraryData {
         self.games.remove(name);
         self.tags.remove(name);
         self.cameras.remove(name);
+        self.moment_pins.remove(name);
     }
 
     /// Replaces a clip's tags. Empty removes them.
@@ -168,6 +172,9 @@ impl LibraryData {
         }
         if let Some(tags) = self.tags.remove(from) {
             self.tags.insert(to.to_string(), tags);
+        }
+        if let Some(pin) = self.moment_pins.remove(from) {
+            self.moment_pins.insert(to.to_string(), pin);
         }
         if let Some(camera) = self.cameras.remove(from) {
             self.cameras.insert(to.to_string(), camera);
@@ -289,11 +296,14 @@ mod tests {
         let mut data = LibraryData::default();
         data.set_tags("a.mp4", &["win".into()]);
         data.cameras.insert("a.mp4".into(), [0.7, 0.7, 0.25, 0.25]);
+        data.moment_pins.insert("a.mp4".into(), 12.5);
         data.rename("a.mp4", "b.mp4", None);
         assert_eq!(data.tags.get("b.mp4"), Some(&vec!["win".to_string()]));
         assert!(data.cameras.contains_key("b.mp4"));
+        assert_eq!(data.moment_pins.get("b.mp4"), Some(&12.5));
         data.set_tags("b.mp4", &[]);
         data.forget("b.mp4");
+        assert!(data.moment_pins.is_empty());
         assert!(data.tags.is_empty() && data.cameras.is_empty());
     }
 

@@ -333,7 +333,66 @@ obs_audio_data *filterToneGate(void *data, obs_audio_data *audio)
 	return audio;
 }
 
-void registerToneGate()
+// Mic and output callbacks run on separate audio threads. Share only a deadline,
+// never a source pointer or a user volume setting.
+bool g_ducking = false;
+std::atomic<uint64_t> g_duckUntil{0};
+
+void detectSpeech(void *, obs_source_t *source, const audio_data *audio, bool muted)
+{
+	if (muted || !audio->frames || obs_source_get_volume(source) <= 0.0f)
+		return;
+	const size_t channels = (std::min)((size_t)audio_output_get_channels(obs_get_audio()), (size_t)MAX_AUDIO_CHANNELS);
+	for (size_t c = 0; c < channels; ++c) {
+		const auto *samples = reinterpret_cast<const float *>(audio->data[c]);
+		if (!samples)
+			continue;
+		double energy = 0;
+		for (uint32_t i = 0; i < audio->frames; ++i)
+			energy += samples[i] * samples[i];
+		// -34 dBFS RMS, with a short hold across gaps between words.
+		if (energy > 0.000398 * audio->frames) {
+			g_duckUntil.store(os_gettime_ns() + 220000000ULL);
+			break;
+		}
+	}
+}
+
+struct DuckGain {
+	float gain = 1.0f;
+};
+
+obs_audio_data *duckAudio(void *data, obs_audio_data *audio)
+{
+	auto &gain = static_cast<DuckGain *>(data)->gain;
+	const bool active = os_gettime_ns() < g_duckUntil.load();
+	const float target = active ? 0.354813f : 1.0f;
+	if (target == gain && !active)
+		return audio;
+	const auto rate = audio_output_get_sample_rate(obs_get_audio());
+	const float step = 0.645187f / ((active ? 0.025f : 0.350f) * rate);
+	const size_t channels = (std::min)((size_t)audio_output_get_channels(obs_get_audio()), (size_t)MAX_AUDIO_CHANNELS);
+	for (uint32_t i = 0; i < audio->frames; ++i) {
+		gain = active ? (std::max)(target, gain - step) : (std::min)(target, gain + step);
+		for (size_t c = 0; c < channels; ++c)
+			if (audio->data[c])
+				reinterpret_cast<float *>(audio->data[c])[i] *= gain;
+	}
+	return audio;
+}
+
+void addDucking(obs_source_t *source)
+{
+	if (!g_ducking)
+		return;
+	auto *filter = obs_source_create_private("afterclip_duck", "Audio Ducking", nullptr);
+	if (filter) {
+		obs_source_filter_add(source, filter);
+		obs_source_release(filter);
+	}
+}
+
+void registerAudioFilters()
 {
 	obs_source_info info = {};
 	info.id = "afterclip_tone_gate";
@@ -343,6 +402,12 @@ void registerToneGate()
 	info.create = createToneGate;
 	info.destroy = [](void *data) { delete static_cast<ToneGate *>(data); };
 	info.filter_audio = filterToneGate;
+	obs_register_source(&info);
+	info.id = "afterclip_duck";
+	info.get_name = [](void *) -> const char * { return "Audio Ducking"; };
+	info.create = [](obs_data_t *, obs_source_t *) -> void * { return new DuckGain; };
+	info.destroy = [](void *data) { delete static_cast<DuckGain *>(data); };
+	info.filter_audio = duckAudio;
 	obs_register_source(&info);
 }
 
@@ -885,6 +950,7 @@ bool setGameAudio(const std::string &window, bool mix)
 			g_gameAudio = source;
 			obs_source_set_audio_mixers(source, mixers);
 			obs_source_set_volume(source, g_gameAudioVolume);
+			addDucking(source);
 			if (!g_capturePrivate)
 				obs_set_output_source(g_gameAudioChannel, source);
 			if (g_metersOn)
@@ -927,6 +993,7 @@ void addStats(obs_data_t *reply)
  */
 int createAudioSources(obs_data_t *c)
 {
+	g_ducking = obs_data_get_bool(c, "audioDucking");
 	int tracks = 1;
 	obs_data_array_t *list = obs_data_get_array(c, "audio");
 	const size_t count = list ? obs_data_array_count(list) : 0;
@@ -958,7 +1025,11 @@ int createAudioSources(obs_data_t *c)
 				g_micSources.push_back(source);
 				obs_source_set_muted(source, obs_data_get_bool(c, "micMuted"));
 				addCleanMicFilters(source, obs_data_get_bool(c, "cleanMic"));
+				if (g_ducking && kind == "input" && mixers)
+					obs_source_add_audio_capture_callback(source, detectSpeech, nullptr);
 			}
+			if (kind == "output" && !obs_data_get_bool(item, "muteKey"))
+				addDucking(source);
 			if (kind != "app")
 				addToneGate(source);
 			g_audioSources.push_back(source);
@@ -2456,7 +2527,7 @@ int main()
 	}
 	obs_add_data_path((root + "/data/").c_str());
 	registerReplayOutput();
-	registerToneGate();
+	registerAudioFilters();
 
 	std::thread(readCommands).detach();
 

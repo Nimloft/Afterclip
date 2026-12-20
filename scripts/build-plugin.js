@@ -33,7 +33,9 @@ const dial = (name, title, tooltip, triggers) => action(name, title, tooltip, {
 });
 const manifestFile = path.join(plugin, 'manifest.json');
 const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
-manifest.Version = '0.14.0.0';
+// Stream Deck requires major.minor.patch.build. Use the app's release version even for local dev builds.
+const appVersion = require('../src-tauri/tauri.conf.json').version;
+manifest.Version = `${appVersion.split(/[-+]/, 1)[0]}.0`;
 // Every key's settings show the address it connects to, so a Stream Deck can control Afterclip on another PC.
 manifest.PropertyInspectorPath = 'ui/connection.html';
 manifest.Actions = [
