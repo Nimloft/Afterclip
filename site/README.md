@@ -11,7 +11,9 @@ The build uses GitHub's published updater manifest to fill in the version badge.
 
 ## Deploying
 
-Cloudflare Pages builds and publishes the site by itself whenever a change to it reaches `main`. Each push also gets a preview address, and any earlier deploy can be rolled back from the dashboard. The project's own address is `afterclip-6nr.pages.dev`, which search engines are told not to index; `afterclip.pages.dev` belongs to someone else.
+The Cloudflare Pages project `afterclip` publishes changes to `site/*` or `LICENSE` on `Nimloft/Afterclip`'s `main` branch. Matching changes on other branches get preview deployments. The project's own address is `afterclip-6nr.pages.dev`, which search engines are told not to index. `afterclip.pages.dev` belongs to someone else.
+
+If a website push is missing from Deployments after a repository transfer, check the repository owner in **Settings → Build → Git repository**. Grant the Cloudflare Workers & Pages GitHub app access under the new owner, then [reconnect the existing Pages project](https://developers.cloudflare.com/pages/configuration/git-integration/troubleshooting/#reconnect-a-github-repository). Verify that the next website commit appears as a production deployment with the same commit SHA.
 
 Set up once, in the Cloudflare dashboard under **Workers & Pages → Create → Pages → Connect to Git**:
 
