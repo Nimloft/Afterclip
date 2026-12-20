@@ -1,4 +1,4 @@
-const releases = 'https://github.com/minimalhandle/Afterclip/releases';
+const releases = 'https://github.com/Nimloft/Afterclip/releases';
 
 export async function latestRelease() {
   const response = await fetch(`${releases}/latest/download/latest.json`, {

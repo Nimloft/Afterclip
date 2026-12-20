@@ -179,7 +179,7 @@ Choose Low, Medium, High or Full quality, or set each option yourself: resolutio
 
 ## Install
 
-Download the installer from [afterclip.app](https://afterclip.app) or the [latest release](https://github.com/minimalhandle/Afterclip/releases/latest) and run it. It installs to `Program Files`, and Windows asks for permission once. The installer isn't code-signed yet, so Windows may show a SmartScreen warning: choose **More info**, then **Run anyway**.
+Download the installer from [afterclip.app](https://afterclip.app) or the [latest release](https://github.com/Nimloft/Afterclip/releases/latest) and run it. It installs to `Program Files`, and Windows asks for permission once. The installer isn't code-signed yet, so Windows may show a SmartScreen warning: choose **More info**, then **Run anyway**.
 
 For Stream Deck keys, Afterclip finds the Stream Deck app and offers to install its plugin, which the installer includes. It's also in **Settings > Controls > Stream Deck**, or download the `.streamDeckPlugin` file from the same release and double-click it.
 
@@ -379,7 +379,7 @@ Set `AFTERCLIP_APP_EXE` to test a specific `afterclip.exe`.
 
 ## Community
 
-Questions, ideas or clips to show off? Join the [Afterclip Discord](https://discord.gg/8rfA8De3Ag). To report a bug, open a [GitHub issue](https://github.com/minimalhandle/Afterclip/issues) and attach the zip from **Save diagnostics**.
+Questions, ideas or clips to show off? Join the [Afterclip Discord](https://discord.gg/8rfA8De3Ag). To report a bug, open a [GitHub issue](https://github.com/Nimloft/Afterclip/issues) and attach the zip from **Save diagnostics**.
 
 ## Licence
 

@@ -17,7 +17,7 @@ Set up once, in the Cloudflare dashboard under **Workers & Pages → Create → 
 
 | Setting | Value |
 | --- | --- |
-| Repository | `minimalhandle/Afterclip`, production branch `main` |
+| Repository | `Nimloft/Afterclip`, production branch `main` |
 | Framework preset | None |
 | Root directory | `site` |
 | Build command | `node build.mjs` |
