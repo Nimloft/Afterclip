@@ -108,7 +108,7 @@ jobs:
           $out = New-Item -ItemType Directory -Force release
           $nsis = 'src-tauri/target/release/bundle/nsis'
           $installer = "Afterclip_$($env:VERSION)_x64-setup.exe"
-          Copy-Item "$nsis/$installer", "$nsis/$installer.sig", "$nsis/latest.json", 'streamdeck/dist/com.afterclip.clips.streamDeckPlugin' $out -ErrorAction Stop
+          Copy-Item "$nsis/$installer", "$nsis/$installer.sig", "$nsis/latest.json", 'streamdeck/dist/com.nimloft.afterclip.streamDeckPlugin' $out -ErrorAction Stop
 
       - name: Record build provenance
         uses: actions/attest-build-provenance@v2
@@ -135,7 +135,7 @@ jobs:
           ## Install
 
           1. Download ``Afterclip_$($ver)_x64-setup.exe`` below and run it. Close Afterclip first if it's running. Your settings and clips are kept.
-          2. For Stream Deck keys, download ``com.afterclip.clips.streamDeckPlugin`` and double-click it. With the Stream Deck app installed, Afterclip also offers to update the plugin by itself.
+          2. For Stream Deck keys, download ``com.nimloft.afterclip.streamDeckPlugin`` and double-click it. With the Stream Deck app installed, Afterclip also offers to update the plugin by itself.
 
           **Coming from 1.1.0 or later?** Afterclip offers this update by itself, or you can install it by hand. **Coming from 1.0.0?** That version has no updater, so install this one by hand.
           $smartScreen

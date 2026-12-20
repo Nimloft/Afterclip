@@ -16,12 +16,12 @@ async function main() {
     });
     resolve(ws);
   }));
-  const pluginDir = path.resolve(__dirname, '..', '..', 'streamdeck', 'com.afterclip.clips.sdPlugin');
+  const pluginDir = path.resolve(__dirname, '..', '..', 'streamdeck', 'com.nimloft.afterclip.sdPlugin');
   const plugin = spawn(process.execPath, ['main.cjs', '-port', wss.address().port, '-pluginUUID', 'live', '-registerEvent', 'registerPlugin', '-info', '{}'], { cwd: pluginDir, stdio: 'inherit' });
   const deck = await connected;
   const keys = { one: 'save-1-min', two: 'save-2-min', full: 'save-full', rec: 'record' };
   for (const [context, action] of Object.entries(keys)) {
-    deck.send(JSON.stringify({ event: 'willAppear', action: `com.afterclip.clips.${action}`, context, payload: { settings: {} } }));
+    deck.send(JSON.stringify({ event: 'willAppear', action: `com.nimloft.afterclip.${action}`, context, payload: { settings: {} } }));
   }
   await new Promise((r) => setTimeout(r, 3000));
   let ok = true;

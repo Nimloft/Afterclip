@@ -2,9 +2,9 @@
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   "Name": "Afterclip",
   "Description": "Save game clips and control recording in Afterclip.",
-  "Author": "Afterclip",
-  "Version": "0.13.0.0",
-  "UUID": "com.afterclip.clips",
+  "Author": "Nimloft",
+  "Version": "0.14.0.0",
+  "UUID": "com.nimloft.afterclip",
   "SDKVersion": 2,
   "CodePath": "main.cjs",
   "Nodejs": {
@@ -24,7 +24,7 @@
   "CategoryIcon": "imgs/category",
   "Actions": [
     {
-      "UUID": "com.afterclip.clips.save-15-sec",
+      "UUID": "com.nimloft.afterclip.save-15-sec",
       "Name": "Save Last 15 Sec",
       "Tooltip": "Save the last 15 seconds of your buffer.",
       "Icon": "imgs/action-save-15-sec",
@@ -42,7 +42,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.save-30-sec",
+      "UUID": "com.nimloft.afterclip.save-30-sec",
       "Name": "Save Last 30 Sec",
       "Tooltip": "Save the last 30 seconds of your buffer.",
       "Icon": "imgs/action-save-30-sec",
@@ -60,7 +60,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.save-1-min",
+      "UUID": "com.nimloft.afterclip.save-1-min",
       "Name": "Save Last 1 Min",
       "Tooltip": "Save the last 1 minute of your buffer.",
       "Icon": "imgs/action-save-1-min",
@@ -78,7 +78,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.save-2-min",
+      "UUID": "com.nimloft.afterclip.save-2-min",
       "Name": "Save Last 2 Min",
       "Tooltip": "Save the last 2 minutes of your buffer.",
       "Icon": "imgs/action-save-2-min",
@@ -96,7 +96,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.save-3-min",
+      "UUID": "com.nimloft.afterclip.save-3-min",
       "Name": "Save Last 3 Min",
       "Tooltip": "Save the last 3 minutes of your buffer.",
       "Icon": "imgs/action-save-3-min",
@@ -114,7 +114,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.save-5-min",
+      "UUID": "com.nimloft.afterclip.save-5-min",
       "Name": "Save Last 5 Min",
       "Tooltip": "Save the last 5 minutes of your buffer.",
       "Icon": "imgs/action-save-5-min",
@@ -132,7 +132,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.save-10-min",
+      "UUID": "com.nimloft.afterclip.save-10-min",
       "Name": "Save Last 10 Min",
       "Tooltip": "Save the last 10 minutes of your buffer.",
       "Icon": "imgs/action-save-10-min",
@@ -150,7 +150,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.save-15-min",
+      "UUID": "com.nimloft.afterclip.save-15-min",
       "Name": "Save Last 15 Min",
       "Tooltip": "Save the last 15 minutes of your buffer.",
       "Icon": "imgs/action-save-15-min",
@@ -168,7 +168,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.save-20-min",
+      "UUID": "com.nimloft.afterclip.save-20-min",
       "Name": "Save Last 20 Min",
       "Tooltip": "Save the last 20 minutes of your buffer.",
       "Icon": "imgs/action-save-20-min",
@@ -186,7 +186,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.save-30-min",
+      "UUID": "com.nimloft.afterclip.save-30-min",
       "Name": "Save Last 30 Min",
       "Tooltip": "Save the last 30 minutes of your buffer.",
       "Icon": "imgs/action-save-30-min",
@@ -204,7 +204,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.save-full",
+      "UUID": "com.nimloft.afterclip.save-full",
       "Name": "Save Full Buffer",
       "Tooltip": "Save everything in your buffer.",
       "Icon": "imgs/action-save-full",
@@ -222,7 +222,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.record",
+      "UUID": "com.nimloft.afterclip.record",
       "Name": "Record",
       "Tooltip": "Start or stop a full recording. The key shows the live state.",
       "Icon": "imgs/action-record",
@@ -240,7 +240,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.mic",
+      "UUID": "com.nimloft.afterclip.mic",
       "Name": "Mute Mic In Clips",
       "Tooltip": "Mute your mic in recordings and clips. It only affects Afterclip, not your calls.",
       "Icon": "imgs/action-mic",
@@ -258,7 +258,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.clean-mic",
+      "UUID": "com.nimloft.afterclip.clean-mic",
       "Name": "Clean Mic",
       "Tooltip": "Turn noise suppression and the noise gate on or off for your mic in clips.",
       "Icon": "imgs/action-clean-mic",
@@ -276,7 +276,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.marker",
+      "UUID": "com.nimloft.afterclip.marker",
       "Name": "Add Marker",
       "Tooltip": "Mark this moment in the running recording.",
       "Icon": "imgs/action-marker",
@@ -294,7 +294,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.clip",
+      "UUID": "com.nimloft.afterclip.clip",
       "Name": "Save Custom Length",
       "Tooltip": "Save a length you choose in the key's settings.",
       "Icon": "imgs/action-clip",
@@ -313,7 +313,7 @@
       "PropertyInspectorPath": "ui/clip.html"
     },
     {
-      "UUID": "com.afterclip.clips.open-panel",
+      "UUID": "com.nimloft.afterclip.open-panel",
       "Name": "Open Afterclip",
       "Tooltip": "Open Afterclip's panel.",
       "Icon": "imgs/action-open-panel",
@@ -331,7 +331,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.open-clips",
+      "UUID": "com.nimloft.afterclip.open-clips",
       "Name": "Open Clips Folder",
       "Tooltip": "Open the folder your clips are saved in.",
       "Icon": "imgs/action-open-clips",
@@ -349,7 +349,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.edit-last",
+      "UUID": "com.nimloft.afterclip.edit-last",
       "Name": "Edit Last Clip",
       "Tooltip": "Open your newest clip in the editor.",
       "Icon": "imgs/action-edit-last",
@@ -367,7 +367,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.copy-last",
+      "UUID": "com.nimloft.afterclip.copy-last",
       "Name": "Copy Last Clip",
       "Tooltip": "Copy your newest clip, ready to paste into a chat or another app.",
       "Icon": "imgs/action-copy-last",
@@ -385,7 +385,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.screenshot",
+      "UUID": "com.nimloft.afterclip.screenshot",
       "Name": "Take Screenshot",
       "Tooltip": "Save a picture of what Afterclip is capturing.",
       "Icon": "imgs/action-screenshot",
@@ -403,7 +403,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.compress-last",
+      "UUID": "com.nimloft.afterclip.compress-last",
       "Name": "Compress Last Clip",
       "Tooltip": "Make a smaller copy of your newest clip, ready to share.",
       "Icon": "imgs/action-compress-last",
@@ -421,7 +421,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.share-recipe",
+      "UUID": "com.nimloft.afterclip.share-recipe",
       "Name": "Share Recipe",
       "Tooltip": "Run a saved Afterclip share recipe on your newest clip.",
       "Icon": "imgs/action-share-recipe",
@@ -440,7 +440,7 @@
       "PropertyInspectorPath": "ui/recipe.html"
     },
     {
-      "UUID": "com.afterclip.clips.discord-last",
+      "UUID": "com.nimloft.afterclip.discord-last",
       "Name": "Send Last Clip to Discord",
       "Tooltip": "Send your newest clip to the Discord channel set in Afterclip.",
       "Icon": "imgs/action-discord-last",
@@ -458,7 +458,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.vertical-last",
+      "UUID": "com.nimloft.afterclip.vertical-last",
       "Name": "Vertical Copy of Last Clip",
       "Tooltip": "Make a 9:16 copy of your newest clip for phones, with your webcam on top if it has one.",
       "Icon": "imgs/action-vertical-last",
@@ -476,7 +476,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.save-star",
+      "UUID": "com.nimloft.afterclip.save-star",
       "Name": "Save and Star",
       "Tooltip": "Save a clip of the length you choose in the key's settings, and add it to your favourites.",
       "Icon": "imgs/action-save-star",
@@ -495,7 +495,7 @@
       "PropertyInspectorPath": "ui/clip.html"
     },
     {
-      "UUID": "com.afterclip.clips.star-last",
+      "UUID": "com.nimloft.afterclip.star-last",
       "Name": "Star Last Clip",
       "Tooltip": "Add your newest clip to your favourites, so clean-up never removes it. Press again to take the star off.",
       "Icon": "imgs/action-star-last",
@@ -513,7 +513,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.capture-card",
+      "UUID": "com.nimloft.afterclip.capture-card",
       "Name": "Capture Card",
       "Tooltip": "Switch between recording this PC and your capture card. Capture restarts, which clears the buffer. Choose the card in Afterclip first.",
       "Icon": "imgs/action-capture-card",
@@ -531,7 +531,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.webcam",
+      "UUID": "com.nimloft.afterclip.webcam",
       "Name": "Show Your Webcam",
       "Tooltip": "Turn your webcam in clips on or off, without restarting capture. Choose the webcam in Afterclip first.",
       "Icon": "imgs/action-webcam",
@@ -549,7 +549,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.talk",
+      "UUID": "com.nimloft.afterclip.talk",
       "Name": "Hold to Talk",
       "Tooltip": "Hold to put your mic in clips, with Push to talk turned on in Afterclip.",
       "Icon": "imgs/action-talk",
@@ -567,7 +567,7 @@
       ]
     },
     {
-      "UUID": "com.afterclip.clips.mic-dial",
+      "UUID": "com.nimloft.afterclip.mic-dial",
       "Name": "Mic Volume",
       "Tooltip": "Turn to change your mic volume in clips. Press to mute your mic in clips.",
       "Icon": "imgs/action-mic-dial",
@@ -593,7 +593,7 @@
       }
     },
     {
-      "UUID": "com.afterclip.clips.clip-dial",
+      "UUID": "com.nimloft.afterclip.clip-dial",
       "Name": "Clip Length Dial",
       "Tooltip": "Turn to choose a length, then press to save a clip. The bar shows how full your buffer is.",
       "Icon": "imgs/action-clip-dial",

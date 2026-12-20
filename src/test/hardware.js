@@ -172,11 +172,11 @@ async function controller() {
 
 async function streamDeck() {
   const running = powershell("@(Get-Process StreamDeck -ErrorAction SilentlyContinue).Count").trim() !== '0';
-  const installed = path.join(process.env.APPDATA ?? '', 'Elgato', 'StreamDeck', 'Plugins', 'com.afterclip.clips.sdPlugin', 'manifest.json');
+  const installed = path.join(process.env.APPDATA ?? '', 'Elgato', 'StreamDeck', 'Plugins', 'com.nimloft.afterclip.sdPlugin', 'manifest.json');
   if (!running && !fs.existsSync(installed)) return skip('Stream Deck', 'the Stream Deck app isn\'t installed or running');
   check('Stream Deck app is running', running);
   if (!fs.existsSync(installed)) return check('Afterclip plugin is installed', false, 'open Afterclip and accept its Stream Deck offer');
-  const ours = JSON.parse(fs.readFileSync(path.join(root, 'streamdeck', 'com.afterclip.clips.sdPlugin', 'manifest.json'), 'utf8')).Version;
+  const ours = JSON.parse(fs.readFileSync(path.join(root, 'streamdeck', 'com.nimloft.afterclip.sdPlugin', 'manifest.json'), 'utf8')).Version;
   const theirs = JSON.parse(fs.readFileSync(installed, 'utf8')).Version;
   check('installed plugin is this version', ours === theirs, `installed ${theirs}, this build ${ours}`);
   // The plugin's keys talk to your own running Afterclip, not to a test copy, so this only reads its status.

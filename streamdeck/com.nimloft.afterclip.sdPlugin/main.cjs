@@ -23,31 +23,31 @@ const LONG_JOB_MS = 15 * 60_000;
 const VOLUME_STEP = 5;
 const DIAL_LENGTHS = [15, 30, 60, 120, 300, 600, 0];
 
-const RECORD = 'com.afterclip.clips.record';
-const MIC = 'com.afterclip.clips.mic';
-const CLEAN = 'com.afterclip.clips.clean-mic';
-const MARKER = 'com.afterclip.clips.marker';
-const SAVE_FULL = 'com.afterclip.clips.save-full';
-const OPEN_PANEL = 'com.afterclip.clips.open-panel';
-const OPEN_CLIPS = 'com.afterclip.clips.open-clips';
-const EDIT_LAST = 'com.afterclip.clips.edit-last';
-const COPY_LAST = 'com.afterclip.clips.copy-last';
-const SCREENSHOT = 'com.afterclip.clips.screenshot';
-const COMPRESS_LAST = 'com.afterclip.clips.compress-last';
-const SHARE_RECIPE = 'com.afterclip.clips.share-recipe';
-const VERTICAL_LAST = 'com.afterclip.clips.vertical-last';
-const STAR_LAST = 'com.afterclip.clips.star-last';
+const RECORD = 'com.nimloft.afterclip.record';
+const MIC = 'com.nimloft.afterclip.mic';
+const CLEAN = 'com.nimloft.afterclip.clean-mic';
+const MARKER = 'com.nimloft.afterclip.marker';
+const SAVE_FULL = 'com.nimloft.afterclip.save-full';
+const OPEN_PANEL = 'com.nimloft.afterclip.open-panel';
+const OPEN_CLIPS = 'com.nimloft.afterclip.open-clips';
+const EDIT_LAST = 'com.nimloft.afterclip.edit-last';
+const COPY_LAST = 'com.nimloft.afterclip.copy-last';
+const SCREENSHOT = 'com.nimloft.afterclip.screenshot';
+const COMPRESS_LAST = 'com.nimloft.afterclip.compress-last';
+const SHARE_RECIPE = 'com.nimloft.afterclip.share-recipe';
+const VERTICAL_LAST = 'com.nimloft.afterclip.vertical-last';
+const STAR_LAST = 'com.nimloft.afterclip.star-last';
 // Saves a clip of its chosen length and stars it.
-const SAVE_STAR = 'com.afterclip.clips.save-star';
-const WEBCAM = 'com.afterclip.clips.webcam';
+const SAVE_STAR = 'com.nimloft.afterclip.save-star';
+const WEBCAM = 'com.nimloft.afterclip.webcam';
 // Switches between recording the PC and a capture card.
-const CARD = 'com.afterclip.clips.capture-card';
+const CARD = 'com.nimloft.afterclip.capture-card';
 // Held rather than pressed: the mic is in clips while it's down.
-const TALK = 'com.afterclip.clips.talk';
-const DISCORD_LAST = 'com.afterclip.clips.discord-last';
+const TALK = 'com.nimloft.afterclip.talk';
+const DISCORD_LAST = 'com.nimloft.afterclip.discord-last';
 // Stream Deck + dials.
-const MIC_DIAL = 'com.afterclip.clips.mic-dial';
-const CLIP_DIAL = 'com.afterclip.clips.clip-dial';
+const MIC_DIAL = 'com.nimloft.afterclip.mic-dial';
+const CLIP_DIAL = 'com.nimloft.afterclip.clip-dial';
 const DIALS = new Set([MIC_DIAL, CLIP_DIAL]);
 // Keys that do one thing and don't depend on the capture state.
 const SIMPLE_KEYS = {

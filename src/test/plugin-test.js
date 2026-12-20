@@ -9,7 +9,7 @@ const path = require('node:path');
 const { WebSocketServer } = require('ws');
 
 const root = path.resolve(__dirname, '..', '..');
-const pluginDir = path.join(root, 'streamdeck', 'com.afterclip.clips.sdPlugin');
+const pluginDir = path.join(root, 'streamdeck', 'com.nimloft.afterclip.sdPlugin');
 const failures = [];
 const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name} ${detail}`);
@@ -25,7 +25,7 @@ async function waitFor(fn, ms, label) {
   throw new Error(`Timed out waiting for ${label}`);
 }
 
-const ACTION = (name) => `com.afterclip.clips.${name}`;
+const ACTION = (name) => `com.nimloft.afterclip.${name}`;
 const svgOf = (message) => decodeURIComponent(message.payload.image);
 
 async function main() {

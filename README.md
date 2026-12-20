@@ -183,6 +183,8 @@ Download the installer from [afterclip.app](https://afterclip.app) or the [lates
 
 For Stream Deck keys, Afterclip finds the Stream Deck app and offers to install its plugin, which the installer includes. It's also in **Settings > Controls > Stream Deck**, or download the `.streamDeckPlugin` file from the same release and double-click it.
 
+**Upgrading from plugin 0.13 or older:** plugin 0.14 is published by Nimloft, so its UUID moved from `com.afterclip.clips` to `com.nimloft.afterclip`, and every action with it, such as `com.nimloft.afterclip.record`. Stream Deck treats it as a new plugin, so keys and dials placed with the old one show as missing: drag the Afterclip actions onto them again. When Afterclip installs the new plugin it deletes the old `com.afterclip.clips.sdPlugin` folder from `%APPDATA%\Elgato\StreamDeck\Plugins`, so the actions don't appear twice; restart Stream Deck to drop the old ones from its list. If you install the file by hand, quit Stream Deck and delete that folder yourself.
+
 **Two PCs:** the Stream Deck can control Afterclip on another PC, such as your gaming PC from your streaming PC. On the PC that runs Afterclip, turn on **Allow a Stream Deck on another PC** in **Settings > Controls**, and copy the address it shows. On the PC with the Stream Deck, install the plugin, open any Afterclip key's settings, paste the address into **Address**, and press **Connect**. All the keys then control that PC. Install Afterclip on the PC that runs the game, because it records the game where it runs. To record another PC or a console from this one instead, use a capture card.
 
 ### Build from source
@@ -205,7 +207,7 @@ To run from source instead:
 npm start
 ```
 
-To package the Stream Deck plugin yourself, run this, then double-click `streamdeck\dist\com.afterclip.clips.streamDeckPlugin`:
+To package the Stream Deck plugin yourself, run this, then double-click `streamdeck\dist\com.nimloft.afterclip.streamDeckPlugin`:
 
 ```bash
 npm run plugin

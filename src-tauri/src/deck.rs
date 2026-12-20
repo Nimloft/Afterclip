@@ -5,10 +5,12 @@ use tauri::{AppHandle, Manager};
 use winreg::enums::HKEY_CURRENT_USER;
 use winreg::RegKey;
 
-const PLUGIN_UUID: &str = "com.afterclip.clips";
-const PLUGIN_FILE: &str = "com.afterclip.clips.streamDeckPlugin";
+const PLUGIN_UUID: &str = "com.nimloft.afterclip";
+/// The plugin's UUID before it moved to Nimloft (plugin 0.13 and older).
+const OLD_PLUGIN_UUID: &str = "com.afterclip.clips";
+const PLUGIN_FILE: &str = "com.nimloft.afterclip.streamDeckPlugin";
 /// The plugin this build carries. The packed file is made from this same folder.
-const BUNDLED_MANIFEST: &str = include_str!("../../streamdeck/com.afterclip.clips.sdPlugin/manifest.json");
+const BUNDLED_MANIFEST: &str = include_str!("../../streamdeck/com.nimloft.afterclip.sdPlugin/manifest.json");
 
 /// What the panel offers: "install" when the Stream Deck app has no Afterclip plugin, "update" when its
 /// plugin is older than this build's. None when there's no Stream Deck app, or nothing to do.
@@ -33,7 +35,19 @@ pub fn install(app: &AppHandle) -> Result<PathBuf, String> {
     if !app_installed() {
         return Err("Install the Stream Deck app from Elgato first, then try again.".into());
     }
-    bundled_file(app).ok_or_else(|| "This copy of Afterclip doesn't include the Stream Deck plugin.".to_string())
+    let file = bundled_file(app).ok_or_else(|| "This copy of Afterclip doesn't include the Stream Deck plugin.".to_string())?;
+    remove_old_plugin();
+    Ok(file)
+}
+
+/// Deletes the plugin installed under the old UUID, so its actions don't show next to the new ones.
+/// Best effort: Stream Deck may still hold the folder open, which leaves an empty folder it ignores.
+fn remove_old_plugin() {
+    if let Some(old) = plugins_dir().map(|p| p.join(format!("{OLD_PLUGIN_UUID}.sdPlugin"))) {
+        if old.exists() {
+            let _ = std::fs::remove_dir_all(old);
+        }
+    }
 }
 
 /// The Stream Deck app is installed if its program, its data folder or its settings are there.
@@ -51,10 +65,13 @@ fn plugins_dir() -> Option<PathBuf> {
     std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("Elgato").join("StreamDeck").join("Plugins"))
 }
 
-/// The installed plugin's version, if the Stream Deck app has it.
+/// The installed plugin's version, if the Stream Deck app has it. A plugin still under the old UUID counts
+/// too, so it's offered as an update.
 fn installed_version() -> Option<String> {
-    let manifest = plugins_dir()?.join(format!("{PLUGIN_UUID}.sdPlugin")).join("manifest.json");
-    let text = std::fs::read_to_string(manifest).ok()?;
+    let dir = plugins_dir()?;
+    let text = [PLUGIN_UUID, OLD_PLUGIN_UUID]
+        .iter()
+        .find_map(|uuid| std::fs::read_to_string(dir.join(format!("{uuid}.sdPlugin")).join("manifest.json")).ok())?;
     // A plugin folder with an unreadable manifest is still there, so it counts as the oldest version.
     Some(version_of(&text).unwrap_or_else(|| "0".into()))
 }

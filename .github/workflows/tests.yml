@@ -39,7 +39,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p vendor/engine vendor/studio streamdeck/dist
-          touch vendor/engine/.keep vendor/studio/.keep streamdeck/dist/com.afterclip.clips.streamDeckPlugin
+          touch vendor/engine/.keep vendor/studio/.keep streamdeck/dist/com.nimloft.afterclip.streamDeckPlugin
       - name: cargo test
         working-directory: src-tauri
         run: cargo test --locked
@@ -56,7 +56,7 @@ jobs:
       - run: npm ci
       - name: Renderer and scripts parse
         shell: bash
-        run: for f in src/renderer/*.js scripts/*.js streamdeck/com.afterclip.clips.sdPlugin/*.cjs streamdeck/com.afterclip.clips.sdPlugin/ui/*.js; do node --check "$f" || exit 1; done
+        run: for f in src/renderer/*.js scripts/*.js streamdeck/com.nimloft.afterclip.sdPlugin/*.cjs streamdeck/com.nimloft.afterclip.sdPlugin/ui/*.js; do node --check "$f" || exit 1; done
       - name: Usage worker
         run: node --test server/usage/worker.test.mjs
       - name: Stream Deck plugin
@@ -164,7 +164,7 @@ jobs:
           }
           # The packed plugin only goes into installers. The tests use the built plugin folder.
           New-Item -ItemType Directory -Force streamdeck/dist | Out-Null
-          New-Item -ItemType File -Force streamdeck/dist/com.afterclip.clips.streamDeckPlugin | Out-Null
+          New-Item -ItemType File -Force streamdeck/dist/com.nimloft.afterclip.streamDeckPlugin | Out-Null
       - name: Build the app
         working-directory: src-tauri
         run: cargo build --release --locked

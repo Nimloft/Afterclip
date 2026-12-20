@@ -4,7 +4,7 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { keySvg, confirmSvg } = require('../streamdeck/com.afterclip.clips.sdPlugin/key-art.cjs');
+const { keySvg, confirmSvg } = require('../streamdeck/com.nimloft.afterclip.sdPlugin/key-art.cjs');
 
 const root = path.join(__dirname, '..');
 const output = path.resolve(process.argv[2] ?? path.join(root, 'branding', 'streamdeck-keys-preview.png'));

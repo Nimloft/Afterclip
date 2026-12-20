@@ -18,3 +18,10 @@
     Pop $R1
   ${EndIf}
 !macroend
+
+; Nimloft publishes Afterclip. bundle.publisher stays "Afterclip" because the installer also keeps the
+; install folder under Software\Afterclip\Afterclip, where an update looks for it, so only the publisher
+; shown in Settings > Apps changes.
+!macro NSIS_HOOK_POSTINSTALL
+  WriteRegStr SHCTX "${UNINSTKEY}" "Publisher" "Nimloft"
+!macroend

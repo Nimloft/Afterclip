@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { tilePng, markPng, ringForKey, WHITE } = require('./build-brand');
 
-const plugin = path.join(__dirname, '..', 'streamdeck', 'com.afterclip.clips.sdPlugin');
+const plugin = path.join(__dirname, '..', 'streamdeck', 'com.nimloft.afterclip.sdPlugin');
 const imgs = path.join(plugin, 'imgs');
 fs.rmSync(imgs, { recursive: true, force: true });
 fs.mkdirSync(imgs, { recursive: true });
@@ -14,7 +14,7 @@ const { keySvg, listIcon } = require(path.join(plugin, 'key-art.cjs'));
 // The plugin reads the length back out of the action's UUID, such as save-15-sec.
 const LENGTHS = [[15, 'sec'], [30, 'sec'], [1, 'min'], [2, 'min'], [3, 'min'], [5, 'min'], [10, 'min'], [15, 'min'], [20, 'min'], [30, 'min']];
 const action = (name, title, tooltip, extra = {}) => ({
-  UUID: `com.afterclip.clips.${name}`,
+  UUID: `com.nimloft.afterclip.${name}`,
   Name: title,
   Tooltip: tooltip,
   Icon: `imgs/action-${name}`,
@@ -33,7 +33,7 @@ const dial = (name, title, tooltip, triggers) => action(name, title, tooltip, {
 });
 const manifestFile = path.join(plugin, 'manifest.json');
 const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
-manifest.Version = '0.13.0.0';
+manifest.Version = '0.14.0.0';
 // Every key's settings show the address it connects to, so a Stream Deck can control Afterclip on another PC.
 manifest.PropertyInspectorPath = 'ui/connection.html';
 manifest.Actions = [
