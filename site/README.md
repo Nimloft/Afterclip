@@ -13,7 +13,11 @@ The build uses GitHub's published updater manifest to fill in the version badge.
 
 The Cloudflare Pages project `afterclip` publishes changes to `site/*` or `LICENSE` on `Nimloft/Afterclip`'s `main` branch. Matching changes on other branches get preview deployments. The project's own address is `afterclip-6nr.pages.dev`, which search engines are told not to index. `afterclip.pages.dev` belongs to someone else.
 
-If a website push is missing from Deployments after a repository transfer, check the repository owner in **Settings → Build → Git repository**. Grant the Cloudflare Workers & Pages GitHub app access under the new owner, then [reconnect the existing Pages project](https://developers.cloudflare.com/pages/configuration/git-integration/troubleshooting/#reconnect-a-github-repository). Verify that the next website commit appears as a production deployment with the same commit SHA.
+If a website push is missing from Deployments after a repository transfer, check both sides of the connection.
+
+1. In [Nimloft’s GitHub app settings](https://github.com/organizations/Nimloft/settings/installations), open **Cloudflare Workers & Pages → Configure**. Check that the selected repositories include `Nimloft/Afterclip`.
+2. In Cloudflare Pages, check the repository owner in **Settings → Build → Git repository**. If it still names the previous owner, [reconnect the existing project](https://developers.cloudflare.com/pages/configuration/git-integration/troubleshooting/#reconnect-a-github-repository).
+3. After the next website push, run `npx wrangler pages deployment list --project-name afterclip --environment production`. Check the source commit against `git rev-parse --short HEAD` and confirm the deployment succeeded.
 
 Set up once, in the Cloudflare dashboard under **Workers & Pages → Create → Pages → Connect to Git**:
 
