@@ -256,9 +256,7 @@ export function statsPage(data) {
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#0e0c1f">
   <link rel="icon" type="image/svg+xml" href="/assets/afterclip-icon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>@font-face { font-family: Inter; font-style: normal; font-weight: 100 900; font-display: swap; src: url(/assets/fonts/inter-latin.woff2) format("woff2"); }</style>
   <style>${styles}</style>
 </head>
 <body>

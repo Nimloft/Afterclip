@@ -4,10 +4,12 @@ The website: one page, `index.html`, with its pictures in `assets/`.
 
 Run from the repository root with Node.js 20 or newer.
 
-- `node site/build.mjs` assembles the static site in `site/dist/` from `index.html`, `404.html`, `assets/`, `_headers`, `_routes.json` and `LICENSE`. The Inter font in `assets/fonts/` is served from the site itself, under the licence beside it.
+- `node site/build.mjs` assembles the static site in `site/dist/` from `index.html`, `404.html`, `assets/`, `_headers`, `_redirects`, `_routes.json` and `LICENSE`. The Inter font in `assets/fonts/` is served from the site itself, under the licence beside it.
 - `node site/build.mjs --serve` also serves it at http://127.0.0.1:8100/.
 
-The build uses GitHub's published updater manifest to fill in the version badge. On Cloudflare Pages, the site's `/release` function checks the same manifest and caches it for two minutes, so the badge and installer links can pick up a new release between site deployments.
+The version badge is filled in by the visitor's browser, never by the build, so an old deployment can't show an old version. On Cloudflare Pages, the site's `/release` function reads GitHub's published updater manifest and caches it for two minutes. If GitHub doesn't answer, it uses nimloft.com's release list, then the last release it saw.
+
+The privacy policy for the site and the app is https://nimloft.com/privacy. `/privacy` redirects to it.
 
 ## Deploying
 
