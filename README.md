@@ -387,6 +387,14 @@ Set `AFTERCLIP_APP_EXE` to test a specific `afterclip.exe`.
 
 Questions, ideas or clips to show off? Join the [Nimloft Discord](https://discord.gg/9C76hdZ5qu). To report a bug, open a [GitHub issue](https://github.com/Nimloft/Afterclip/issues) and attach the zip from **Save diagnostics**.
 
+## Privacy
+
+Your clips stay on your PC unless you share them. The [privacy policy](https://nimloft.com/privacy#afterclip) lists everything Afterclip connects to.
+
+## How it's made
+
+AI tools write most of Nimloft's code. We decide what each app should do and test it by hand on real PCs, which has taken hundreds of hours across our apps so far. If something doesn't work as it should, open an [issue](https://github.com/Nimloft/Afterclip/issues).
+
 ## Licence
 
 Afterclip is free software, licensed under the [GNU General Public License, version 2 or any later version](LICENSE) (GPL-2.0-or-later). It comes with no warranty. If you distribute it or a modified version, you must also offer the source code under the same terms.
